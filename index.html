@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Last Light Line · K3K3 Pixel Worlds</title>
+  <link rel="stylesheet" href="lab.css">
+</head>
+<body>
+<main>
+  <header><span class="brand"><i aria-hidden="true"></i> K3K3 <b>Pixel Worlds</b></span>
+    <a href="https://github.com/DissoluteVoid/k3k3-pixel-worlds#readme">Field guide ↗</a>
+  </header>
+  <section class="headline">
+    <h1>Last Light Line</h1>
+    <nav aria-label="Workshop">
+      <button data-view="walk" aria-pressed="true">Walk</button>
+      <button data-view="tiles" aria-pressed="false">Tiles</button>
+      <button data-view="depth" aria-pressed="false">Layers</button>
+      <button data-view="doors" aria-pressed="false">Doors</button>
+    </nav>
+  </section>
+  <div class="monitor">
+    <canvas width="640" height="360" aria-label="A courier crosses three linked rooms." id="stage" tabindex="0"></canvas>
+    <div id="meter"><strong id="readout"></strong><span id="status"></span></div>
+  </div>
+  <section id="walk">
+    <div class="controls">
+      <div class="move">
+        <button data-hold="ArrowLeft" aria-label="Move left">←</button>
+        <button data-hold="ArrowRight" aria-label="Move right">→</button>
+        <button data-hold="Space">Jump</button>
+        <button data-hold="ArrowUp" aria-label="Use lift up">↑</button>
+        <button data-hold="ArrowDown" aria-label="Use lift down">↓</button>
+      </div>
+      <span>Arrows to move or ride · Space to jump</span>
+      <button id="reset">Restart</button>
+    </div>
+    <p id="hint" role="status"></p>
+  </section>
+  <section id="tiles" hidden>
+    <div class="controls">
+      <label>Width <input id="width" type="range" min="15" max="370" value="173"> <output id="wide"></output></label>
+      <label>Height <input id="height" type="range" min="10" max="210" value="117"> <output id="tall"></output></label>
+      <label><input type="checkbox" checked id="cuts"> Show cuts</label>
+      <button id="save">Save PNG ↓</button>
+    </div>
+    <p>Left shows the 96 × 96 source at 2×. Right shows the result at 1×. Try a width of 175. The last middle column is just one pixel wide.</p>
+    <div class="controls">
+      <input type="file" accept="image/png" hidden id="file">
+      <button id="load">Try a 96 × 96 PNG</button>
+      <button id="restore">Restore original</button>
+      <span id="feedback" role="status">Per room. Local until reload.</span>
+    </div>
+  </section>
+  <section id="depth" hidden>
+    <div class="controls">
+      <label for="pan">Pan camera</label>
+      <input id="pan" type="range" min="0" max="576" value="200">
+      <button id="peel">Isolate next layer</button>
+      <button id="stack">Stack all</button>
+    </div>
+    <p>The readout measures horizontal travel from the start. Look at the wires against the mountains. The windmill, chimneys and dish sit between the skyline and the trestle.</p>
+  </section>
+  <section id="doors" hidden>
+    <div class="controls">
+      <select id="route" aria-label="Room connection"></select>
+      <button id="prev" aria-label="Previous frame">−</button>
+      <input type="range" aria-label="Transition frame" id="frame" value="11" min="0" max="22">
+      <button id="next" aria-label="Next frame">+</button>
+      <button id="replay">Replay</button>
+    </div>
+    <p>Scrub the cut. Compare the two floors at the threshold and follow the courier behind the front post. Turn on guides to trace the foot line.</p>
+  </section>
+  <div class="strip" id="layers">
+    <span>Draw passes</span>
+    <label><input type="checkbox" data-flag="far" checked>Sky</label>
+    <label><input type="checkbox" data-flag="mid" checked>Skyline</label>
+    <label><input type="checkbox" data-flag="near" checked>Trestle</label>
+    <label><input type="checkbox" data-flag="solid" checked>Terrain</label>
+    <label><input type="checkbox" data-flag="collision">Guides</label>
+  </div>
+  <footer><span>640 × 360 &nbsp; / &nbsp; 60 Hz</span><span>Original workshop · MIT</span></footer>
+</main>
+<script src="src/world.js"></script>
+<script src="src/geometry.js"></script>
+<script src="src/paint.js"></script>
+<script src="src/draw.js"></script>
+<script src="src/lab.js"></script>
+</body>
+</html>
