@@ -1,6 +1,6 @@
 const {test}=require('node:test')
 const assert=require('node:assert/strict')
-const {rooms}=require('../src/world.js')
+const {rooms,chute}=require('../src/world.js')
 const {width,floor}=require('../src/geometry.js')
 const {roofs,hit,wet,forecast,options}=require('../src/weather.js')
 
@@ -21,7 +21,9 @@ test('vertical rain stops on the first visible roof in every column',()=>{
       let y=floor(r,x)
       if(r.lift&&x>=r.lift.x-42&&x<r.lift.x+42)y-=108
       if(r.left&&x<60||r.right&&x>=width(r)-60)y-=102
-      assert.deepEqual(hit(surfaces,x,0),[x,y],r.id+' at '+x)
+      const gap=r.id===chute.above&&x>=chute.mouth-chute.width/2&&x<chute.mouth+chute.width/2
+      assert.equal(!Number.isFinite(y),gap)
+      assert.deepEqual(hit(surfaces,x,0),gap?null:[x,y],r.id+' at '+x)
     }
   }
 })

@@ -130,7 +130,7 @@ const Motion=(()=>{
   // Narrow accents tied to the route. Low plants never hide a landing.
   function props(c,r,cam,t){
     const {rect,line,disc}=pen(c)
-    for(const [a,b,y] of r.decks){
+    for(const [a,b,y] of Rail.solids(r)){
       if(a>cam.x+640||b<cam.x||b-a<160)continue
       const rand=dice(r.seed+a)
       let x=b-(b===Rail.width(r)?114:53)

@@ -5,7 +5,7 @@ Use this repository as a working example of the techniques behind K3K3 Reborn. M
 ## Read in this order
 
 1. [README.md](README.md) gives the playable experiment. [world.js](src/world.js) gives the complete input data for three rooms.
-2. Read [tiles](docs/tiles.md), [layers](docs/layers.md), [weather](docs/weather.md) and [doors](docs/doors.md). Keep each guide's distinction between K3K3 measurements and the example implementation.
+2. Read [tiles](docs/tiles.md), [layers](docs/layers.md), [weather](docs/weather.md), [doors](docs/doors.md) and [return shafts](docs/shaft.md). Keep each guide's distinction between K3K3 measurements and the example implementation.
 3. Copy the [district worksheet](docs/blueprint.md). Fill it in with a concrete route, then implement the route. For an ambiguous creative choice, pick a coherent option and state the assumption.
 4. Read [geometry.js](src/geometry.js) before changing collision or transitions. Read the [brushes](src/paint.js), [materials](src/masonry.js), [plates](src/distance.js), [motion](src/motion.js), [weather](src/weather.js) and [draw order](src/draw.js) before changing the art. Keep [lab.js](src/lab.js) independent of individual room names.
 5. If the user already has a game, use its engine, art scale, familiar controls and save format. Port the measurements and invariants to that engine. The browser files are a reference implementation.
@@ -28,7 +28,7 @@ Use this repository as a working example of the techniques behind K3K3 Reborn. M
 
 - Native surface 640 × 360. Terrain and sprite texels share one grid. Sample with smoothing off. Keep simulation precision until drawing.
 - The player moves 4 px per tick, jumps at 450 px/s and falls under 1100 px/s². Unassisted rise is about 88 px in this discrete motor. Start with 40–56 px steps. Test with normal play before increasing the demand.
-- Each room is wider than 640. Decks must span the room contiguously. This particular motor implements solid steps. If the design needs holes, bridges, ladders or hazards, implement those collision types and tests first.
+- Each room is wider than 640. Source decks span the room contiguously. [Chute](src/chute.js) cuts a single opening using the shared record in world.js. Use Rail.solids for support, drawing, props and rain. Keep both room IDs and the shaft record synchronized. Check full-body clearance, side entry from below, missing a kick and jumping straight across. Test new collision types before using them.
 - Keep the first and last landing clear. Use the 10 px departure trigger, the 40 px arrival and the 26 px door center. Open the rolling blind on approach. Keep each foreground return in front of the single running actor throughout the cut. Use a matching edge ID in both directions. Lift directions must be opposite.
 - A room's saved state and random seed own its persistent appearance. Only moving props and actor effects need to change per tick. Cache layers and generate stills at a crossing.
 - Design for movement plus one action. A hold power should require a deliberate launch near its cue. A normal hop toward a door must stay a normal hop.
@@ -38,6 +38,6 @@ Use this repository as a working example of the techniques behind K3K3 Reborn. M
 
 Run `node --test`. If you change the motor or platform data, keep the traversal test meaningful. A new mechanic should get a new input sequence that solves it in both directions. Never remove an assertion to make a broken route pass.
 
-Open `index.html`. Test a full loop and its reverse, collect all letters, try a bad PNG and a good one, switch layers and scrub every door at normal and quarter speed. Compare the first and last frames with the corresponding live poses. For a set change, prove the room swap is fully covered. Inspect all weather presets, compare wet surfaces on and off, freeze the clock and export a transparent prop sheet. Check phone width and a large display. For a port, use the engine's equivalent controls, tests and captures.
+Open `index.html`. Test a full loop and its reverse, collect all letters, try a bad PNG and a good one, switch layers and scrub every door at normal and quarter speed. Compare the first and last frames with the corresponding live poses. For a set change, prove the room swap is fully covered. Inspect all weather presets, compare wet surfaces on and off, freeze the clock and export a transparent prop sheet. Scrub the Shaft view and take over before a kick. Make the climb work on a first visit from below. Check phone width and a large display. For a port, use the engine's equivalent controls, tests and captures.
 
 Report the route, controls, one memorable cue per room, test results, and any things you could not verify. Include a full-speed capture and the middle frame of the most difficult transition when the environment supports capture. Do not claim a device was tested if its input was simulated.

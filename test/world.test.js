@@ -30,7 +30,7 @@ test('background phase wraps for both travel directions',()=>{
   }
 })
 
-test('each room is reachable and has a continuous walk surface',()=>{
+test('each room is reachable and has continuous source decks before cutting the opening',()=>{
   const seen=new Set(), visit=r=>{
     if(seen.has(r.id))return
     seen.add(r.id)
@@ -67,13 +67,16 @@ for(const r of world.rooms){
       const p=R.spawn(r,start)
       let letter=false
       for(let i=0;i<2*R.width(r);i++){
-        const jump=p.ground&&r.decks.some(([a,b,y])=>{
+        const ahead=p.x+dir*36
+        const gap=ahead>=0&&ahead<R.width(r)&&R.floor(r,ahead)===Infinity
+        const jump=p.ground&&(gap||R.solids(r).some(([a,b,y])=>{
           const distance=dir*((dir===1?a:b)-p.x)
           return p.y>y && distance>0 && distance<79
-        })
+        }))
         R.move(p,dir,jump)
+        assert.equal(p.r,r,'normal traversal should jump over the shaft')
         if(Math.abs(p.x-r.stamp[0])<23&&Math.abs(p.y-r.stamp[1]-24)<33)letter=true
-        for(const [a,b,y] of r.decks)assert.ok(p.x+7<=a||p.x-7>=b||p.y<=y,'inside a wall')
+        for(const [a,b,y] of R.solids(r))assert.ok(p.x+7<=a||p.x-7>=b||p.y<=y,'inside a wall')
         if(p.x===R.width(r)-start&&p.ground)break
       }
       assert.equal(p.x,R.width(r)-start)

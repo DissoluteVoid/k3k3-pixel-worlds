@@ -16,6 +16,7 @@ For each room
   Stable ID and previous / next connections
   What you see from the opposite direction
   Ground profile, landing heights and camera limits
+  Any return shaft, its two local centers, clear width and grip budget
   Main route, optional reward and recovery route
   One landmark, one movement and one quiet area
   Five material colors and a repeatable surface motif
@@ -55,12 +56,12 @@ Replace the **middle record** in [world.js](../src/world.js) with the object bel
   sky: ['#442343','#9e4654','#ee8865','#ffe2a2'],
   haze: ['#cb6960','#994158','#63243f','#36172d'],
   metal: ['#25182a','#4c2537','#98595c','#de9468','#fff3bc'],
-  decks: [[0,316,316],[316,460,260],[460,604,300],[604,832,248],[832,1112,248]],
+  decks: [[0,370,316],[370,460,260],[460,604,300],[604,832,248],[832,1112,248]],
   stamp: [707,201], left:'orchard', right:'dome'
 }
 ```
 
-The first step rises 56 px. After a 40 px descent, the second climb is 52 px. The west camera ends at Y 0. The east camera ends at Y −68. Try revisiting from Moon Relay. The letter is still approachable from both directions.
+Leave the receiving pad at X 216. Ending the first deck at X 370 leaves room to jump onto the next step without triggering the [return shaft](shaft.md). The first step rises 56 px. After a 40 px descent, the second climb is 52 px. The west camera ends at Y 0. The east camera ends at Y −68. Try revisiting from Moon Relay. The letter is still approachable from both directions.
 
 ## Check space before adding events
 

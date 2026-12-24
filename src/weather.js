@@ -7,7 +7,7 @@ const Weather=(()=>{
   const forecast=r=>options.mode==='room'?r.weather:options.mode
   const wet=mode=>mode==='rain'||mode==='gold'
   function roofs(r){
-    const surfaces=r.decks.map(([a,b,y])=>[a,b,y])
+    const surfaces=rail.solids(r).map(([a,b,y])=>[a,b,y])
     if(r.lift){
       const x=r.lift.x
       surfaces.push([x-42,x+42,rail.floor(r,x)-108])
@@ -109,7 +109,7 @@ const Weather=(()=>{
     const {rect}=Paint.pen(c)
     if(options.contact){
       c.save()
-      for(const [a,b,top] of r.decks){
+      for(const [a,b,top] of rail.solids(r)){
         const x=Math.max(a-cam.x,0),w=Math.min(b-cam.x,640)-x,y=top-cam.y
         if(w<5||y>=360)continue
         for(let i=1;i<17;i++){

@@ -85,9 +85,11 @@ In **Doors**, select either **Set gate** study. This plays an alternate cut on t
 2. Move a 320 px shutter in from each side. Use `min(1, 2.5 * min(s,1-s))` for the fraction closed. This leaves a short interval of complete coverage around the midpoint.
 3. Swap to the new scene only during that interval. Reverse the motion from the new doorway. The previous and next frames at the swap must be visually identical.
 
-## Extending the idea to K3K3-style falls
+## Play the return shaft
 
-The workshop demonstrates walkways and lifts. For a returnable pit, store one permanent mouth on the upper bank and one permanent receiving shaft below. Resolve the fall as an edge with its own landing and side, independent of the last checkpoint. Carry downward speed through the opening, keep the arrival clear of blocks, and check that the next floor catches the player. On the climb back, validate the width between the rails against the upper hole and the character's body. Keep that geometry on a first visit from below. A difficult return can spend wall-jump stamina without deleting the route.
+Select **Walk → Try the drop** to fall from the orchard to the works. The same hole is in the ceiling when you approach from a side door. **Shaft** lets you slow down the fall, step to each wall kick, and take control at any frame.
+
+[Build a return shaft](shaft.md) shows how to cut the ground, draw two live room views and carry the courier's velocity back over the rim.
 
 ## Check the seams
 

@@ -20,6 +20,59 @@ for(const id of ['contact','detail','frozen']){
   input.onchange=()=>{Weather.options[id]=input.checked;refreshStills()}
   Weather.options[id]=input.checked
 }
+const trace=byId('trace'),take=byId('take'),playTake=byId('runTake')
+let recording=[],playing=false,subtick=0,waiting=false
+function showPlay(active){
+  playing=active
+  playTake.textContent=active?'Pause':'Replay'
+}
+function loadTake(){
+  recording=Chute.record(Rail,take.value)
+  trace.max=recording.length-1
+  trace.value=0
+  subtick=0
+  showPlay(!Weather.options.frozen)
+}
+take.onchange=loadTake
+trace.oninput=()=>showPlay(false)
+byId('nextJump').onclick=()=>{
+  showPlay(false)
+  // Pause one tick BEFORE the input so the learner can do the kick.
+  const next=recording.findIndex((row,i)=>row.jump&&i>+trace.value+1)
+  const index=next<0?recording.findIndex(row=>row.jump):next
+  trace.value=Math.max(0,index-1)
+}
+playTake.onclick=()=>{
+  if(+trace.value===recording.length-1)trace.value=0
+  showPlay(!playing)
+}
+function startAt(p,pause=false){
+  waiting=pause
+  crossing=null
+  player={...p,fall:p.fall?{...p.fall}:null}
+  choose('walk')
+}
+byId('practice').onclick=()=>startAt(Rail.spawn(Chute.upper,Chute.mouth-108))
+byId('takeOver').onclick=()=>{
+  if(!Weather.options.frozen)time+=+trace.value/60
+  startAt(recording[+trace.value].p,true)
+}
+function shaftHint(p){
+  if(p.fall)return 'Fall through the marked opening. The striped pad below is your way back.'
+  if(p.climbing){
+    if(p.y<=Chute.top)return 'Clear the rim. Land on either side of the same opening.'
+    if(!p.grip)return p.vy<0?'Last kick. Let it carry you over the rim.':'Land on the striped pad to refill your grip.'
+    if(p.wall)return 'Tap Jump now to kick off the '+(p.wall<0?'left':'right')+' wall.'
+    return 'Tap Jump when the next wall lights up. Each kick aims across the shaft.'
+  }
+  if(p.r===Chute.lower&&Math.abs(p.x-Chute.landing)<124){
+    if(Chute.inside(p.x))return p.ground?'Press Jump on the stripes. Tap Jump again at each lit wall.':'Watch for the wall to light up.'
+    return 'Stand on the striped pad underneath the shaft and press Jump.'
+  }
+  if(p.r===Chute.upper&&Math.abs(p.x-Chute.mouth)<195)
+    return 'Walk into the opening to drop to Copper Works, or jump across the gap.'
+  return ''
+}
 const routes=[]
 for(const r of LINE.rooms){
   for(const l of [Rail.link(r,1),Rail.link(r,-1),r.lift&&Rail.link(r,r.lift.direction,true)]){
@@ -70,6 +123,8 @@ function choose(name) {
   }
   byId('layers').hidden=name==='tiles'
   if(name==='doors')study()
+  if(name==='shaft')loadTake()
+  else showPlay(false)
   byId('forecast').hidden=name==='tiles'
   if(name==='depth'){
     district.value=LINE.rooms.indexOf(player.r)
@@ -128,6 +183,7 @@ byId('next').onclick=()=>{replay=false;frame.stepUp()}
 byId('replay').onclick=()=>{frame.value=frame.min;replay=true;step=0}
 frame.oninput=()=>{replay=false}
 byId('reset').onclick=()=>{
+  waiting=false
   mail.clear();keys.clear();pressed.clear();crossing=null;time=0
   player=Rail.spawn(LINE.rooms[0],270);stage.focus()
 }
@@ -140,7 +196,7 @@ byId('still').onclick=()=>{
   render()
   const a=document.createElement('a')
   a.href=stage.toDataURL()
-  a.download=(view==='depth'?studyRoom():player.r).id+'-'+view+'.png'
+  a.download=(view==='depth'?studyRoom():view==='shaft'?recording[+trace.value].p.r:player.r).id+'-'+view+'.png'
   a.click()
 }
 byId('save').onclick=()=>{
@@ -169,12 +225,20 @@ for(const btn of document.querySelectorAll('[data-hold]')){
   btn.onclick=e=>{if(!e.detail){press(key);setTimeout(()=>keys.delete(key),140)}}
 }
 function tick(){
+  if(view==='shaft'&&playing&&++subtick%(byId('studySlow').checked?4:1)===0){
+    trace.stepUp()
+    if(trace.value===trace.max)showPlay(false)
+  }
   if(view==='doors'&&replay&&++step%(slow.checked?4:1)===0){
     frame.stepUp()
     replay=frame.value!==frame.max
   }
   if(view==='depth'&&!crossing&&!Weather.options.frozen)time+=1/60
   if(view!=='walk')return
+  if(waiting){
+    if(!pressed.size)return
+    waiting=false
+  }
   if(crossing){
     const {link}=crossing.pair
     if(++crossing.i===link.frames){
@@ -197,11 +261,11 @@ function tick(){
   }else{
     const before=p.x
     link=Rail.move(p,axis,pressed.has('Space'))
-    p.running=before!==p.x
+    p.running=p.ground&&before!==p.x
   }
   pressed.clear()
   const [x,y]=r.stamp
-  if(Math.abs(x-p.x)<23&&Math.abs(y-p.y+24)<33)mail.add(r.id)
+  if(r===p.r&&Math.abs(x-p.x)<23&&Math.abs(y-p.y+24)<33)mail.add(r.id)
   if(link){
     link.face=p.dir
     link.step=p.step
@@ -233,6 +297,15 @@ function render(){
     label('readout','Pan '+x+' px')
     const travel=LINE.rates.map(([rate])=>Math.round(x*rate))
     label('status','Sky '+travel[0]+' · Skyline '+travel[1]+' · Trestle '+travel[2]+' px')
+  }else if(view==='shaft'){
+    const index=+trace.value,{p:sample,jump,axis,phase}=recording[index]
+    Draw.live(ctx,sample,time+(Weather.options.frozen?0:index/60),mail)
+    const action=recording[index+1]?.jump?'JUMP NOW':jump?'JUMP':axis?'RIGHT':sample.wall?'WALL':'—'
+    label('readout',phase+' · '+index+' / '+trace.max)
+    label('status',action+' · Grip '+sample.grip+' · Y '+Math.round(sample.y)+' · VY '+Math.round(sample.vy))
+    const hint=phase==='end'?(sample.r===Chute.lower?'A miss returns you to the pad with four fresh kicks.':'Back on solid ground. Replay or take control at any frame.'):
+      take.value==='leap'?'Jump just before the lip. Keep moving right to clear the entire gap.':shaftHint(sample)
+    label('shaftHint',hint+' Scrub the timeline and choose Play from here to take control.')
   }else if(view==='doors'){
     const link=demo.link,i=+frame.value
     if(i<0||i>=link.frames){
@@ -251,12 +324,12 @@ function render(){
   }else{
     if(crossing)Draw.slide(ctx,crossing.pair,crossing.i)
     else Draw.live(ctx,p,time,mail)
-    label('readout',r.name)
-    label('status','Mail '+mail.size+' / '+LINE.rooms.length+' · Camera '+Rail.camera(r,p.x).x+' px')
+    label('readout',p.fall?'Orchard ↓ Works':r.name)
+    label('status',p.climbing?'Grip '+p.grip+' / '+Chute.grips+' · Rise '+Math.round(Chute.floor-p.y)+' px':'Mail '+mail.size+' / '+LINE.rooms.length+' · Camera '+Rail.camera(r,p.x).x+' px')
     const lift=r.lift && Math.abs(p.x-r.lift.x)<32
-    label('hint',lift?'Press '+(r.lift.direction<0?'↑':'↓')+' to ride to '+Rail.get(r.lift.to).name+'.':
+    label('hint',waiting?'Paused at your chosen frame. Move or tap Jump to resume.':shaftHint(p)||(lift?'Press '+(r.lift.direction<0?'↑':'↓')+' to ride to '+Rail.get(r.lift.to).name+'.':
       mail.size===LINE.rooms.length?'All letters collected. Ride the lift to complete the circuit.':
-      'Collect one letter in each room. Jump onto the raised decks and run through the arrow doors.')
+      'Collect one letter in each room. Jump onto the raised decks and run through the arrow doors.'))
   }
 }
 let last,bank=0

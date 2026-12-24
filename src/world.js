@@ -2,6 +2,9 @@
 // Each [left, right, walkY] interval owns its left edge and excludes its right.
 const LINE = {
   width: 640, height: 360, baseline: 316, inset: 10, arrival: 40,
+  // Cut one hole in an otherwise continuous deck. The same width belongs
+  // to the two climbable faces in the receiving room.
+  chute: {above:'orchard',mouth:976,below:'kiln',landing:216,width:112,rise:420},
   gate: {center:26, roof:102, width:60, opening:71},
   rates: [[0.065, 0.025], [0.195, 0.049], [0.48, 0.09]],
   rooms: [

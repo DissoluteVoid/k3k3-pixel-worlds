@@ -1,12 +1,14 @@
 // No DOM or art dependencies. Run this small model under Node or in a browser.
 const Rail = (() => {
   const map = typeof module === 'undefined' ? LINE : require('./world.js')
+  const shaft=typeof module==='undefined'?Chute:require('./chute.js')
+  const solids=shaft.solids
   const {width: W, baseline: Y, inset, arrival} = map
   const clamp = (n, a, b) => Math.min(b, Math.max(a, n))
   const ease = t => t * t * (3 - 2 * t)
   const width = r => r.decks.at(-1)[1]
   const get = id => map.rooms.find(r => r.id === id)
-  const floor = (r,x) => r.decks.find(([a,b]) => a <= x && x < b)[2]
+  const floor = (r,x) => solids(r).find(([a,b]) => a <= x && x < b)?.[2] ?? Infinity
   const wrap = (x, span) => ((x % span) + span) % span
   const shift = (camera, rate, seed) => wrap(Math.round(-camera * rate) - seed, W)
   // The only height correction is in the camera. Both endpoint cameras
@@ -99,16 +101,26 @@ const Rail = (() => {
     return p
   }
   function spawn(r,x) {
-    return {r,x,y:floor(r,x),dir:1,vy:0,ground:true,step:0}
+    const y=floor(r,x)
+    if(!Number.isFinite(y))throw Error("Spawn requires a solid landing at "+r.id+" x="+x)
+    return {r,x,y,dir:1,vy:0,ground:true,step:0,grip:shaft.grips,wall:0,kick:0,buffer:0}
   }
   // One fixed tick. A 14 px wide body collides against the visible deck faces.
   function move(p,axis,jump) {
     const {r} = p
+    if(p.fall){shaft.descend(p);return null}
+    if(p.climbing){shaft.climb(p,axis,jump);return null}
+    const previousY=p.y
+    // A launch from the striped pad aims for the selected wall. Stop at
+    // its inside edge until the head clears the lower beam.
+    if(p.ground)p.launch=jump&&r===shaft.lower&&shaft.inside(p.x)?axis||p.dir:0
+    if(p.launch)axis=p.launch
     if (jump && p.ground) { p.vy=-450; p.ground=false }
     const old = p.x
     if (axis) p.dir=axis
     p.x = clamp(old + axis*4, inset, width(r)-inset)
-    for (const [a,b,y] of r.decks) {
+    if(p.launch)p.x=clamp(p.x,shaft.low,shaft.high)
+    for (const [a,b,y] of solids(r)) {
       if (p.y <= y) continue
       if (old+7<=a && p.x+7>a) p.x=a-7
       if (old-7>=b && p.x-7<b) p.x=b+7
@@ -118,15 +130,17 @@ const Rail = (() => {
     const nextY = p.y + p.vy/60
     p.ground=false
     let landing=Infinity
-    for (const [a,b,y] of r.decks) {
+    for (const [a,b,y] of solids(r)) {
       if (p.x+7>a && p.x-7<b && p.y<=y && nextY>=y) landing=Math.min(y,landing)
     }
     p.y=Math.min(nextY,landing)
     if (p.y===landing) { p.vy=0; p.ground=true }
+    shaft.contact(p,old,previousY,jump)
+    if(p.climbing)p.launch=0
     if (!p.ground || !axis) return null
     if (axis<0 && p.x===inset || axis>0 && p.x===width(r)-inset) return link(r,axis)
     return null
   }
-  return {clamp, aperture, rider, preview, get, width, floor, camera, wrap, shift, patches, point, link, pose, spawn, move}
+  return {solids, clamp, aperture, rider, preview, get, width, floor, camera, wrap, shift, patches, point, link, pose, spawn, move}
 })()
 if (typeof module !== 'undefined') module.exports = Rail

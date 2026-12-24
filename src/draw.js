@@ -39,13 +39,13 @@ const Draw = (() => {
     rect(x-1,y,4,3,'#d34239')
   }
   // A little courier with a swinging satchel. Draw from the feet outward.
-  function courier(c,x,y,dir,stride,air,t=0) {
+  function courier(c,x,y,dir,stride,air,t=0,braced=false) {
     const {rect,line}=pen(c)
     c.save();c.translate(Math.round(x),Math.round(y));c.scale(dir,1)
-    const gait=air?5:Math.round(5*Math.sin(stride))
+    const gait=braced?1:air?5:Math.round(5*Math.sin(stride))
     const lift=air?0:Math.round(Math.abs(gait)*.37)+(Math.sin(t*2.6)>.55?1:0)
     for (const s of [-1,1]){
-      const dx=s*(3+gait),dy=s*(air?-2:0)
+      const dx=s*(3+gait),dy=braced?(s<0?-8:0):s*(air?-2:0)
       line(-3+s*3,-14-lift,dx-2,-6+dy,ink,6)
       rect(dx-3,-5+dy,9,5,ink);rect(dx-1,-5+dy,6,2,'#bc5140')
     }
@@ -58,7 +58,12 @@ const Draw = (() => {
     line(-5,-24,4,-15,'#ed8b4f')
     rect(-7,-16,2,2,'#ef783b')
     const flap=Math.round(Math.sin(stride+t*5)*2)
-    line(-7,-27,-19,-24+flap,'#ff403c',4);line(-15,-24+flap,-23,-27+flap,'#ce2d37',3)
+    if(braced){
+      line(-9,-27,-10,-12,'#cc2837',3)
+      rect(-11,-12,4,5,lamp)
+    }else{
+      line(-7,-27,-19,-24+flap,'#ff403c',4);line(-15,-24+flap,-23,-27+flap,'#ce2d37',3)
+    }
     rect(-10,-39,20,12,ink);rect(-6,-41,14,3,ink)
     rect(-10,-31,21,5,ink);rect(-9,-30,19,3,'#ff533c')
     rect(-7,-40,14,6,'#ed7332');rect(-5,-41,11,2,lamp)
@@ -156,7 +161,7 @@ const Draw = (() => {
     c.save();c.translate(-cam.x,-cam.y)
     if(flags.solid){
       if(Weather.options.detail)Motion.props(c,r,cam,t)
-      for(const [a,b,y] of r.decks) {
+      for(const [a,b,y] of Rail.solids(r)) {
         if(b<=cam.x||a>=cam.x+W)continue
         // Bottom crop is fixed in world space. No retiling as the camera climbs.
         wall(c,tile,a,y,b-a,H-y)
@@ -177,10 +182,11 @@ const Draw = (() => {
         Weather.contact(c,r,cam,t,mode)
         c.restore()
       }
+      ShaftArt.room(c,r,t,flags.collision)
       if(!collected.has(r.id))stamp(c,...r.stamp,t)
     }
     if(flags.collision){
-      for(const [a,b,y] of r.decks) {
+      for(const [a,b,y] of Rail.solids(r)) {
         rect(a,y,b-a,360-y,'#caff8522');rect(a,y,b-a,2,'#caff85')
         for(const x of [a,b-1])rect(x,y,1,H-y,'#caff85')
       }
@@ -200,15 +206,18 @@ const Draw = (() => {
         pen(c).rect(sx-14,sy+6,25,1,'#ffce9066')
       }
     }
-    courier(c,sx,sy,p.dir,p.step/11,!p.ground,t)
+    courier(c,sx,sy,p.dir,p.step/11,!p.ground,t,!!p.wall)
     if(reflection&&flags.solid&&flags.near)Weather.boots(c,p,sx,sy,Weather.forecast(p.r))
   }
   function live(c,p,t,collected,portal=false) {
     const pt={r:p.r,x:p.x,y:p.y,cam:Rail.camera(p.r,p.x),portal}
-    scene(c,pt,t,collected)
+    const stacked=p.fall||p.climbing
+    if(stacked)pt.cam=ShaftArt.stack(c,p,t,collected,scene,posts,flags)
+    else scene(c,pt,t,collected)
     const sx=p.x-pt.cam.x,sy=p.y-pt.cam.y
+    if(stacked)ShaftArt.cue(c,p,sx,sy)
     actor(c,p,t,sx,sy)
-    posts(c,pt)
+    if(!stacked)posts(c,pt)
     if(flags.collision){
       const {rect}=pen(c)
       rect(sx-7,sy-42,14,42,'#caff8555')

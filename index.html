@@ -18,6 +18,7 @@
       <button data-view="tiles" aria-pressed="false">Tiles</button>
       <button data-view="depth" aria-pressed="false">Layers</button>
       <button data-view="doors" aria-pressed="false">Doors</button>
+      <button data-view="shaft" aria-pressed="false">Shaft</button>
     </nav>
   </section>
   <div class="monitor">
@@ -50,6 +51,7 @@
         <button data-hold="ArrowDown" aria-label="Use lift down">↓</button>
       </div>
       <span>Arrows to move or ride · Space to jump</span>
+      <button id="practice">Try the drop</button>
       <button id="reset">Restart</button>
     </div>
     <p id="hint" role="status"></p>
@@ -95,6 +97,22 @@
     </div>
     <p id="lesson"></p>
   </section>
+  <section id="shaft" hidden>
+    <div class="controls">
+      <select id="take" aria-label="Shaft demonstration">
+        <option value="round">Fall and climb back</option>
+        <option value="below">Start from below</option>
+        <option value="miss">Miss a kick</option>
+        <option value="leap">Jump across</option>
+      </select>
+      <button id="runTake">Replay</button>
+      <input id="trace" type="range" min="0" value="0" aria-label="Shaft demonstration frame">
+      <label><input id="studySlow" type="checkbox">¼ speed</label>
+      <button id="nextJump">Next jump</button>
+      <button id="takeOver">Play from here</button>
+    </div>
+    <p id="shaftHint"></p>
+  </section>
   <div class="strip" id="layers">
     <span>Draw passes</span>
     <label><input type="checkbox" data-flag="far" checked>Sky</label>
@@ -106,6 +124,7 @@
   <footer><span>640 × 360 &nbsp; / &nbsp; 60 Hz</span><span>Original workshop · MIT</span></footer>
 </main>
 <script src="src/world.js"></script>
+<script src="src/chute.js"></script>
 <script src="src/geometry.js"></script>
 <script src="src/paint.js"></script>
 <script src="src/masonry.js"></script>
@@ -113,6 +132,7 @@
 <script src="src/motion.js"></script>
 <script src="src/weather.js"></script>
 <script src="src/passage.js"></script>
+<script src="src/shaft-art.js"></script>
 <script src="src/draw.js"></script>
 <script src="src/lab.js"></script>
 </body>

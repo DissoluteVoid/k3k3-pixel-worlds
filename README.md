@@ -4,9 +4,17 @@
 
 ![Rain hits the freight lift as the windmill turns and a train rolls along the viaduct.](docs/rain.gif)
 
-**[Download the workshop](https://github.com/DissoluteVoid/k3k3-pixel-worlds/archive/refs/heads/main.zip)** · [Give this to an AI](AGENTS.md) · [Build a tileset](docs/tiles.md) · [Paint depth](docs/layers.md) · [Make it rain](docs/weather.md) · [Connect rooms](docs/doors.md)
+**[Download the workshop](https://github.com/DissoluteVoid/k3k3-pixel-worlds/archive/refs/heads/main.zip)** · [Give this to an AI](AGENTS.md) · [Build a tileset](docs/tiles.md) · [Paint depth](docs/layers.md) · [Make it rain](docs/weather.md) · [Connect rooms](docs/doors.md) · [Fall and climb back](docs/shaft.md)
 
 Unzip the folder and open **`index.html`** in a browser. Everything runs locally. You can also serve the folder from any static server. The game needs no install, account, package manager or network connection.
+
+## Fall through the floor and wall-jump back
+
+![The courier falls into Copper Works and climbs back through the same opening in Windmill Orchard.](docs/return.gif)
+
+**Walk → Try the drop** starts beside the opening. Walk right and fall. Release the direction button. Tap **Space** on the striped pad, then tap it once each time a wall lights up. Four alternating kicks get you back to the orchard. Jumping across the gap keeps you on the original route.
+
+**Shaft → Next jump → Play from here** pauses just before a real input. Make the jump yourself. Try starting below without falling first. The [shaft lesson](docs/shaft.md) walks through one shared opening, two room coordinates, the camera move, grip and recovery.
 
 ## Try a 3-minute experiment
 
@@ -18,6 +26,7 @@ Start with **Rain**. Look at the spray from the courier's boots and the splashes
 | --- | --- | --- |
 | **Walk** | Move with ← → and jump with Space. Run into an arrow door. Walk up to a lift and press ↑ or ↓. Touch controls are below the scene. | Deliver the route in either direction. The envelope in each room is optional. |
 | **Weather** | Choose a room in Layers. Switch between rain, golden rain, heat, meteors and clear skies. | Save the scene or export a transparent sheet of props at the current animation pose. |
+| **Shaft** | Scrub the fall, full return, missed kick or running jump. Use Next jump to stop before a press. | Play from here preserves the position, velocity and grip in the selected frame. |
 | **Tiles** | Set width to 175, toggle cuts, then try your own 96 × 96 PNG. | The last repeating strip is only one pixel wide. The right corner still reads correctly. |
 | **Layers** | Isolate the sky, skyline, trestle and ground. Pan 200 pixels. | The sky moves 13 pixels, the skyline 39, the trestle 96. Watch the silhouette between them. |
 | **Doors** | Replay the Copper Works → Moon Relay side door. Try ¼ speed and Guides. Compare Lift with Set gate. | One floor is at world Y 204, the other at 316. Both touch the courier at screen Y 316. |
@@ -58,7 +67,7 @@ The PNGs are ready-to-use exports. The demo draws them with [pixel brushes](src/
 
 Paste the following into a coding agent with access to this repository. If your assistant cannot open links, attach the unzipped files or paste [AGENTS.md](AGENTS.md) and the linked guides.
 
-> Read AGENTS.md, the tiles, layers, weather and doors guides in docs, and the playable example. Build a new three-room district called **The Salt Elevator** in this workshop. Make the first stop a sunken salt yard, the second a climb through the refinery and the third a moonlit loading bay. Give each a different skyline silhouette, a route I can recognize in reverse, and a supported floor. Give every stop one baked material motif, one larger inlay, a moving landmark and a weather effect that touches the level. Show the dry base and the finished result from the same camera. Keep the native pixel grid, show me every layer, and test all doors both ways. Make new art and dialogue. Run the tests and tell me what you actually played.
+> Read AGENTS.md, the tiles, layers, weather, doors and shaft guides in docs, and the playable example. Build a new three-room district called **The Salt Elevator** in this workshop. Make the first stop a sunken salt yard, the second a climb through the refinery and the third a moonlit loading bay. Give each a different skyline silhouette, a route I can recognize in reverse, and a supported floor. Include one permanent drop with a wall-jump return and an ordinary route across the opening. Give every stop one baked material motif, one larger inlay, a moving landmark and a weather effect that touches the level. Show the dry base and the finished result from the same camera. Keep the native pixel grid, show me every layer, and test all doors both ways. Make new art and dialogue. Run the tests and tell me what you actually played.
 
 For a more specific brief, copy the [room worksheet](docs/blueprint.md). A designer can use the same worksheet without an AI.
 
@@ -76,6 +85,9 @@ For a more specific brief, copy the [room worksheet](docs/blueprint.md). A desig
 | [weather.test.js](test/weather.test.js) | Test rain against every column of every room |
 | [passage.js](src/passage.js) | Shutters, depth, foreground masks, aligned lift walls and set changes |
 | [passage.test.js](test/passage.test.js) | Trigger distances, both doorposts, stride, lift alignment and hidden swaps |
+| [chute.js](src/chute.js) | Cut the opening, transfer the fall, resolve wall kicks and record input examples |
+| [shaft-art.js](src/shaft-art.js) | Project the two rooms, draw the rails and signal a kick |
+| [chute.test.js](test/chute.test.js) | Takeoff range, return from below, head clearance, camera and takeover tests |
 | [draw.js](src/draw.js) | Draw order, courier, door depth, snapshots and foreground posts |
 | [lab.js](src/lab.js) | Controls, inspector, frame stepping and local PNG import |
 | [world.test.js](test/world.test.js) | Reachability, coverage, both directions of every edge and frame-level alignment |
