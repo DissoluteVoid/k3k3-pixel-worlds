@@ -2,6 +2,7 @@
 // same roof while the camera pans. The clock only chooses its point in flight.
 const Weather=(()=>{
   const rail=typeof module==='undefined'?Rail:require('./geometry.js')
+  const {gate}=typeof module==='undefined'?LINE:require('./world.js')
   const options={mode:'room',detail:true,contact:true,frozen:false}
   const forecast=r=>options.mode==='room'?r.weather:options.mode
   const wet=mode=>mode==='rain'||mode==='gold'
@@ -12,8 +13,8 @@ const Weather=(()=>{
       surfaces.push([x-42,x+42,rail.floor(r,x)-108])
     }
     const w=rail.width(r)
-    if(r.left)surfaces.push([0,58,r.decks[0][2]-93])
-    if(r.right)surfaces.push([w-58,w,r.decks.at(-1)[2]-93])
+    if(r.left)surfaces.push([0,gate.width,r.decks[0][2]-gate.roof])
+    if(r.right)surfaces.push([w-gate.width,w,r.decks.at(-1)[2]-gate.roof])
     return surfaces
   }
   // At height y the trail is x0 + slope * y. Project onto each span
@@ -139,7 +140,7 @@ const Weather=(()=>{
   }
   function boots(c,p,x,y,mode){
     if(!options.contact||!wet(mode)||!p.ground||!p.running)return
-    splash(c,x-5*p.dir,y,p.step%32/32,mode==='gold'?'#ffef48':'#fff2cd',9)
+    splash(c,x-5*p.dir,y,rail.wrap(p.step,32)/32,mode==='gold'?'#ffef48':'#fff2cd',9)
   }
   return {options,forecast,wet,roofs,hit,air,contact,boots}
 })()

@@ -20,7 +20,7 @@ test('vertical rain stops on the first visible roof in every column',()=>{
     for(let x=0;x<width(r);x++){
       let y=floor(r,x)
       if(r.lift&&x>=r.lift.x-42&&x<r.lift.x+42)y-=108
-      if(r.left&&x<58||r.right&&x>=width(r)-58)y-=93
+      if(r.left&&x<60||r.right&&x>=width(r)-60)y-=102
       assert.deepEqual(hit(surfaces,x,0),[x,y],r.id+' at '+x)
     }
   }

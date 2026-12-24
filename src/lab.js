@@ -26,16 +26,38 @@ for(const r of LINE.rooms){
     if(!l)continue
     const option=document.createElement('option')
     option.value=routes.length
-    option.textContent=l.from.r.name+' → '+l.to.r.name
+    option.textContent=(l.vertical?'Lift':'Side')+' · '+l.from.r.name+' → '+l.to.r.name
     byId('route').appendChild(option)
     routes.push(l)
   }
 }
+// Stage a set change on the same pair of landings for comparison.
+for(const link of routes.filter(l=>l.vertical)){
+  const label='Set gate · '+link.from.r.name+' → '+link.to.r.name
+  byId('route').add(new Option(label,routes.length))
+  routes.push({...link,portal:true})
+}
 const selector=byId('route'), frame=byId('frame')
+const approach=byId('approach'),slow=byId('slow')
+function range(){
+  const link=demo.link
+  const run=approach.checked?34:0
+  frame.min=-run
+  frame.max=link.frames-1+run
+  frame.value=Rail.clamp(+frame.value,+frame.min,+frame.max)
+  replay=false
+}
+approach.onchange=range
 function study(){
   const r=routes[Number(selector.value)]
   demo=Draw.capture(r,time,mail)
-  frame.max=r.frames-1; frame.value=Math.floor(r.frames/2); replay=false
+  range()
+  frame.value=r.portal?5:Math.floor(r.frames/2)
+  label('timing',r.frames+' ticks · '+(r.frames/60).toFixed(2)+' s crossing')
+  label('lesson',r.portal?
+    'Set gate study. The courier steps into the landing. The room changes while both metal leaves cover the view. Walk uses the freight lift here.':
+    r.vertical?'Follow the lift platform. The two rooms slide beneath one rail. The masonry at the edges belongs to each landing.':
+    'The shutter opens on approach. Watch the courier pass behind both jambs. Guides mark the seam in gold and the foot line in green.')
 }
 selector.value=Math.max(0,routes.findIndex(l=>!l.vertical&&l.from.y!==l.to.y))
 selector.onchange=study
@@ -59,7 +81,7 @@ function choose(name) {
 for(const b of document.querySelectorAll('[data-view]'))b.onclick=()=>choose(b.dataset.view)
 function refreshStills(){
   if(demo)demo=Draw.capture(demo.link,time,mail)
-  if(crossing)crossing.pair=Draw.capture(crossing.pair.link,time,mail)
+  if(crossing)crossing.pair=Draw.capture(crossing.pair.link,crossing.pair.t,mail)
 }
 const passes=[...document.querySelectorAll('[data-flag]')]
 let solo=-1
@@ -103,7 +125,7 @@ byId('restore').onclick=()=>{
 }
 byId('prev').onclick=()=>{replay=false;frame.stepDown()}
 byId('next').onclick=()=>{replay=false;frame.stepUp()}
-byId('replay').onclick=()=>{frame.value=0;replay=true;step=0}
+byId('replay').onclick=()=>{frame.value=frame.min;replay=true;step=0}
 frame.oninput=()=>{replay=false}
 byId('reset').onclick=()=>{
   mail.clear();keys.clear();pressed.clear();crossing=null;time=0
@@ -147,17 +169,16 @@ for(const btn of document.querySelectorAll('[data-hold]')){
   btn.onclick=e=>{if(!e.detail){press(key);setTimeout(()=>keys.delete(key),140)}}
 }
 function tick(){
-  if(view==='doors'&&replay&&++step%4===0){
+  if(view==='doors'&&replay&&++step%(slow.checked?4:1)===0){
     frame.stepUp()
     replay=frame.value!==frame.max
   }
-  if(view==='depth'&&!Weather.options.frozen)time+=1/60
+  if(view==='depth'&&!crossing&&!Weather.options.frozen)time+=1/60
   if(view!=='walk')return
   if(crossing){
     const {link}=crossing.pair
     if(++crossing.i===link.frames){
-      player=Rail.spawn(link.to.r,link.to.x)
-      if(!link.vertical)player.dir=link.dir
+      player=Rail.rider(link,link.frames-1)
       crossing=null
     }
     pressed.clear()
@@ -181,7 +202,11 @@ function tick(){
   pressed.clear()
   const [x,y]=r.stamp
   if(Math.abs(x-p.x)<23&&Math.abs(y-p.y+24)<33)mail.add(r.id)
-  if(link)crossing={pair:Draw.capture(link,time,mail),i:0}
+  if(link){
+    link.face=p.dir
+    link.step=p.step
+    crossing={pair:Draw.capture(link,time,mail),i:0}
+  }
 }
 function label(id,text){
   if(byId(id).textContent!==text)byId(id).textContent=text
@@ -209,10 +234,20 @@ function render(){
     const travel=LINE.rates.map(([rate])=>Math.round(x*rate))
     label('status','Sky '+travel[0]+' · Skyline '+travel[1]+' · Trestle '+travel[2]+' px')
   }else if(view==='doors'){
-    const link=demo.link,i=+frame.value,posed=Rail.pose(link,i)
-    Draw.slide(ctx,demo,i)
-    label('readout','Frame '+(i+1)+' / '+link.frames)
-    label('status','Foot Y '+posed.y+' px · World Y '+link.from.y+' → '+link.to.y)
+    const link=demo.link,i=+frame.value
+    if(i<0||i>=link.frames){
+      const p=Rail.preview(link,i)
+      const delta=i<0?i:i-link.frames+1
+      Draw.live(ctx,p,demo.t+(Weather.options.frozen?0:delta/60),mail,link.portal)
+      label('readout',i<0?'Approach':'Exit')
+      label('status',p.r.name+' · Foot Y '+(p.y-Rail.camera(p.r,p.x).y)+' px')
+    }else{
+      const posed=Rail.pose(link,i)
+      Draw.slide(ctx,demo,i)
+      label('readout','Frame '+(i+1)+' / '+link.frames)
+      label('status',link.portal?'Shutters '+Math.round(posed.close/3.2)+'% closed':
+        'Foot Y '+posed.y+' px · World Y '+link.from.y+' → '+link.to.y)
+    }
   }else{
     if(crossing)Draw.slide(ctx,crossing.pair,crossing.i)
     else Draw.live(ctx,p,time,mail)

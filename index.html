@@ -88,7 +88,12 @@
       <button id="next" aria-label="Next frame">+</button>
       <button id="replay">Replay</button>
     </div>
-    <p>Scrub the cut. Compare the two floors at the threshold and follow the courier behind the front post. Turn on guides to trace the foot line.</p>
+    <div class="controls">
+      <label><input type="checkbox" id="approach" checked>Show approach &amp; exit</label>
+      <label><input type="checkbox" id="slow">¼ speed</label>
+      <span id="timing"></span>
+    </div>
+    <p id="lesson"></p>
   </section>
   <div class="strip" id="layers">
     <span>Draw passes</span>
@@ -107,6 +112,7 @@
 <script src="src/distance.js"></script>
 <script src="src/motion.js"></script>
 <script src="src/weather.js"></script>
+<script src="src/passage.js"></script>
 <script src="src/draw.js"></script>
 <script src="src/lab.js"></script>
 </body>

@@ -72,33 +72,7 @@ const Draw = (() => {
     rect(6+Math.round(gait/2),-19,5,5,ink);rect(7+Math.round(gait/2),-18,3,3,cream)
     c.restore()
   }
-  function door(c,x,y,side,t,r) {
-    c.save();c.translate(x,y);c.scale(-side,1)
-    const {rect,line}=pen(c)
-    rect(0,-93,58,93,ink);rect(0,-87,52,87,'#512138')
-    rect(0,-80,45,80,ink)
-    for(let u=0;u<=3;u++){
-      rect(35-u*6,-71+u*5,3,71-u*5,'#4b1d36')
-      rect(0,-71+u*5,35-u*6,2,'#63243b')
-    }
-    rect(0,-92,57,3,lamp);rect(0,-87,53,2,'#a94843')
-    rect(46,-78,6,78,'#ac4a3c');rect(46,-76,1,74,lamp)
-    for(let i=0;i<6;i++)rect(45,-71+i*13,9,4,ink)
-    for(let j=0;j<4;j++){
-      rect(0,-85+2*j,38,1,j%2?ink:'#b35e4a')
-      rect(42,-87+j*4,12,2,r.metal[3])
-    }
-    for(let j=0;j<5;j++){
-      rect(48,-65+j*13,3,2,cream)
-      rect(2,-63+j*12,7,1,'#69314b')
-    }
-    Paint.glow(c,23,-45,36,r.metal[3],.63)
-    const u=16+Math.round(2*Math.sin(t*5))
-    for(const dy of [-1,1])line(u,-45,u+8,-45+8*dy,cream,3)
-    rect(0,-3,46,3,lamp)
-    c.restore()
-  }
-  function lift(c,x,y,dir,r,t) {
+  function lift(c,x,y,dir,r,t,open=1,portal=false) {
     const {rect,line,disc}=pen(c),[black,shade,mid,edge,light]=r.metal
     c.save();c.translate(x,y)
     rect(-40,-105,80,105,black)
@@ -139,10 +113,14 @@ const Draw = (() => {
       rect(d*14-4,-80,9,3,cream)
       Paint.glow(c,d*14,-78,30,lamp,.68)
     }
-    rect(-13,-57,27,27,black);Paint.frame(c,-13,-57,27,27,mid,shade)
-    const y0=-45+Math.round(Math.sin(t*4)*2)
-    for(const s of [-1,1])line(-1,y0+8*dir,-1+8*s,y0,cream,3)
-    rect(-1,y0-8,3,18,cream)
+    Passage.recess(c,22,73,r.metal,t)
+    Passage.liftLeaves(c,open,r)
+    if(!portal){
+      rect(-13,-57,27,27,black);Paint.frame(c,-13,-57,27,27,mid,shade)
+      const y0=-45+Math.round(Math.sin(t*4)*2)
+      for(const s of [-1,1])line(-1,y0+8*dir,-1+8*s,y0,cream,3)
+      rect(-1,y0-8,3,18,cream)
+    }
     Paint.glow(c,0,-94,36,'#ff568b',.65)
     rect(-27,-3,54,3,edge);rect(-27,-3,54,1,cream)
     c.restore()
@@ -152,12 +130,9 @@ const Draw = (() => {
     const {r,cam}=pt,{rect}=pen(c)
     for(const side of [-1,1]){
       if(!(side<0?r.left:r.right))continue
-      const x=(side<0?0:Rail.width(r)-11)-cam.x+dx
+      const x=(side<0?0:Rail.width(r))-cam.x+dx
       const y=(side<0?r.decks[0]:r.decks.at(-1))[2]-cam.y+dy
-      rect(x,y-88,11,88,ink);rect(x+2,y-85,7,85,r.metal[2])
-      for(let y0=y-81;y0<y;y0+=17){
-        rect(x+1,y0,9,6,ink);rect(x+3,y0+2,4,2,r.metal[4])
-      }
+      Passage.post(c,x,y,side,r)
     }
   }
   function scene(c,pt,t,collected) {
@@ -187,9 +162,16 @@ const Draw = (() => {
         wall(c,tile,a,y,b-a,H-y)
         if(Weather.options.detail&&!custom)Masonry.inlay(c,r,a,y,b-a,H-y,t)
       }
-      if(r.left)door(c,0,r.decks[0][2],-1,t,r)
-      if(r.right)door(c,Rail.width(r),r.decks.at(-1)[2],1,t,r)
-      if(r.lift)lift(c,r.lift.x,Rail.floor(r,r.lift.x),r.lift.direction,r,t)
+      for(const side of [-1,1]){
+        if(!(side<0?r.left:r.right))continue
+        const x=side<0?0:Rail.width(r)
+        const y=(side<0?r.decks[0]:r.decks.at(-1))[2]
+        Passage.sideDoor(c,x,y,side,t,r,Rail.aperture(pt,x-side*LINE.gate.center,y))
+      }
+      if(r.lift){
+        const {x,direction}=r.lift,y=Rail.floor(r,x)
+        lift(c,x,y,direction,r,t,Rail.aperture(pt,x,y,true),pt.portal)
+      }
       if(flags.near){
         c.save();c.translate(cam.x,cam.y)
         Weather.contact(c,r,cam,t,mode)
@@ -205,13 +187,12 @@ const Draw = (() => {
     }
     c.restore()
   }
-  function live(c,p,t,collected) {
-    const pt={r:p.r,cam:Rail.camera(p.r,p.x)}
-    scene(c,pt,t,collected)
-    const sx=p.x-pt.cam.x, sy=p.y-pt.cam.y
+  // Use the same shadow, stride and reflection at both ends of a take.
+  // The camera-side mask belongs after the actor, even on frame zero.
+  function actor(c,p,t,sx,sy,reflection=true){
     if(p.ground){
       pen(c).rect(sx-11,sy,23,2,'#230d2c7a')
-      if(flags.solid&&flags.near&&Weather.options.contact&&Weather.wet(Weather.forecast(p.r))){
+      if(reflection&&flags.solid&&flags.near&&Weather.options.contact&&Weather.wet(Weather.forecast(p.r))){
         c.save();c.globalAlpha=.37
         c.translate(sx,sy+2);c.scale(1,-.36)
         courier(c,0,0,p.dir,p.step/11,false,t)
@@ -220,35 +201,67 @@ const Draw = (() => {
       }
     }
     courier(c,sx,sy,p.dir,p.step/11,!p.ground,t)
-    if(flags.solid&&flags.near)Weather.boots(c,p,p.x-pt.cam.x,p.y-pt.cam.y,Weather.forecast(p.r))
+    if(reflection&&flags.solid&&flags.near)Weather.boots(c,p,sx,sy,Weather.forecast(p.r))
+  }
+  function live(c,p,t,collected,portal=false) {
+    const pt={r:p.r,x:p.x,y:p.y,cam:Rail.camera(p.r,p.x),portal}
+    scene(c,pt,t,collected)
+    const sx=p.x-pt.cam.x,sy=p.y-pt.cam.y
+    actor(c,p,t,sx,sy)
     posts(c,pt)
     if(flags.collision){
       const {rect}=pen(c)
-      rect(p.x-pt.cam.x-7,p.y-pt.cam.y-42,14,42,'#caff8555')
-      rect(p.x-pt.cam.x-7,p.y-pt.cam.y-1,14,2,cream)
+      rect(sx-7,sy-42,14,42,'#caff8555')
+      rect(sx-7,sy-1,14,2,cream)
     }
   }
   function capture(link,t,collected) {
-    const still=pt=>sheet(W,H,c=>scene(c,pt,t,collected))
-    return {link,t, out:still(link.from), into:still(link.to)}
+    const still=pt=>sheet(W,H,c=>{
+      const view={...pt,portal:link.portal}
+      scene(c,view,t,collected)
+      // A vertical trip never passes through a side jamb.
+      if(link.vertical)posts(c,view)
+    })
+    return {link,t,out:still(link.from),into:still(link.to)}
   }
   function slide(c,pair,i) {
-    const {link,out,into}=pair,{rect}=pen(c)
-    const {x,y,a,b}=Rail.pose(link,i)
-    rect(0,0,W,H,ink)
-    if(link.vertical){
-      for(let u=0;u<W;u+=32)rect(u,0,30,H,'#361929')
+    const {link,out,into,t}=pair,{rect}=pen(c)
+    const pose=Rail.pose(link,i),{x,y,a,b}=pose
+    const p=Rail.rider(link,i),endpoint=i===0||i===link.frames-1
+    c.imageSmoothingEnabled=false
+    if(link.portal){
+      c.drawImage(pose.enter?into:out,0,0)
+      if(endpoint)actor(c,p,t,x,y)
+      else{
+        c.save();c.translate(x,y);c.scale(pose.scale,pose.scale)
+        courier(c,0,0,p.dir,Math.floor(15*pose.f)*Math.PI/4,false,t)
+        c.restore()
+      }
+      Passage.curtain(c,pose.close)
+    }else if(link.vertical){
+      Passage.landing(c,out,a);Passage.landing(c,into,b)
+      Passage.shaft(c,link,pose)
+      if(endpoint)actor(c,p,t,x,y)
+      else{
+        // Keep the feet on the deck while the body settles into the ride.
+        const squash=Math.sin(Math.PI*pose.u)*.04
+        c.save();c.translate(x,y);c.scale(1+squash,1-squash)
+        courier(c,0,0,p.dir,p.step/11,false,t)
+        c.restore()
+      }
+    }else{
+      c.drawImage(out,...a);c.drawImage(into,...b)
+      actor(c,p,t,x,y,endpoint)
+      posts(c,link.from,...a);posts(c,link.to,...b)
     }
-    c.drawImage(out,...a);c.drawImage(into,...b)
-    if(link.vertical&&i>0&&i<link.frames-1){
-      const y1=Math.min(link.from.sy+a[1],link.to.sy+b[1])
-      rect(x-24,y1-65,48,H+64,'#190e20e0')
-      for(let k of [-25,23])rect(x+k,y1-65,2,H+64,lamp)
-      rect(x-25,y-1,50,4,lamp)
+    if(flags.collision){
+      for(let j=0;j<W;j+=8)rect(j,y,4,1,'#deff88')
+      if(!link.vertical){
+        const seam=link.dir>0?b[0]:a[0]
+        for(let j=0;j<y;j+=8)rect(seam,j,1,3,'#ffdc78')
+        rect(x-1,y-4,3,5,cream)
+      }
     }
-    courier(c,x,y,link.vertical?1:link.dir,link.vertical?0:i*Math.PI*4/(link.frames-1),false,pair.t)
-    posts(c,link.from,...a);posts(c,link.to,...b)
-    if(flags.collision)for(let j=0;j<W;j+=8)rect(j,y,4,1,'#deff88')
   }
   // Transparent study sheet. The upper cell is a single landmark pose.
   // Below it, each prop gets its own slot, including room for the halo.
@@ -262,9 +275,9 @@ const Draw = (() => {
       c.save();c.beginPath();c.rect(0,256,128,128);c.clip()
       lift(c,64,376,r.lift?.direction??-1,r,t);c.restore()
       c.save();c.beginPath();c.rect(128,256,96,128);c.clip()
-      door(c,143,376,-1,t,r);c.restore()
+      Passage.sideDoor(c,143,376,-1,t,r);c.restore()
       c.save();c.beginPath();c.rect(224,256,96,128);c.clip()
-      door(c,304,376,1,t,r);c.restore()
+      Passage.sideDoor(c,304,376,1,t,r);c.restore()
     })
   }
   return {assets,flags,wall,live,capture,slide,scene,posts,props}

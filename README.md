@@ -20,7 +20,7 @@ Start with **Rain**. Look at the spray from the courier's boots and the splashes
 | **Weather** | Choose a room in Layers. Switch between rain, golden rain, heat, meteors and clear skies. | Save the scene or export a transparent sheet of props at the current animation pose. |
 | **Tiles** | Set width to 175, toggle cuts, then try your own 96 × 96 PNG. | The last repeating strip is only one pixel wide. The right corner still reads correctly. |
 | **Layers** | Isolate the sky, skyline, trestle and ground. Pan 200 pixels. | The sky moves 13 pixels, the skyline 39, the trestle 96. Watch the silhouette between them. |
-| **Doors** | Pick Copper Works → Moon Relay. Scrub slowly with guides on. | One floor is at world Y 204, the other at 316. Both touch the courier at screen Y 316. |
+| **Doors** | Replay the Copper Works → Moon Relay side door. Try ¼ speed and Guides. Compare Lift with Set gate. | One floor is at world Y 204, the other at 316. Both touch the courier at screen Y 316. |
 
 ## Three rooms with different rules for detail
 
@@ -34,7 +34,9 @@ Start with **Rain**. Look at the spray from the courier's boots and the splashes
 
 ![The dish searches above the ridge and the lowest piers carry different star charts](docs/dome.png)
 
-**Watch the doors.** Follow the courier's feet when the new background slides in. The height of the world changes by 112 pixels during this cut.
+**[Watch the doors.](docs/doors.md)** Follow the shutter up, then watch the courier pass behind the foreground posts. The next landing is 112 pixels lower in world coordinates. The feet stay level throughout the cut.
+
+**Doors** replays all six playable connections at normal speed or quarter speed. Two extra [set gate studies](docs/doors.md#set-gate) show how to switch scenes while a pair of full-height metal leaves hides the view.
 
 ![The courier runs through Copper Works and passes behind the door into Moon Relay. Both floors stay at the same height.](docs/ride.gif)
 
@@ -72,6 +74,8 @@ For a more specific brief, copy the [room worksheet](docs/blueprint.md). A desig
 | [motion.js](src/motion.js) | Sails, smoke, signal, train and local props |
 | [weather.js](src/weather.js) | Roof hits, spray, reflections, heat, sparks and stars |
 | [weather.test.js](test/weather.test.js) | Test rain against every column of every room |
+| [passage.js](src/passage.js) | Shutters, depth, foreground masks, aligned lift walls and set changes |
+| [passage.test.js](test/passage.test.js) | Trigger distances, both doorposts, stride, lift alignment and hidden swaps |
 | [draw.js](src/draw.js) | Draw order, courier, door depth, snapshots and foreground posts |
 | [lab.js](src/lab.js) | Controls, inspector, frame stepping and local PNG import |
 | [world.test.js](test/world.test.js) | Reachability, coverage, both directions of every edge and frame-level alignment |

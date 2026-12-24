@@ -1,7 +1,7 @@
 // No DOM or art dependencies. Run this small model under Node or in a browser.
 const Rail = (() => {
   const map = typeof module === 'undefined' ? LINE : require('./world.js')
-  const {width: W, baseline: Y, inset} = map
+  const {width: W, baseline: Y, inset, arrival} = map
   const clamp = (n, a, b) => Math.min(b, Math.max(a, n))
   const ease = t => t * t * (3 - 2 * t)
   const width = r => r.decks.at(-1)[1]
@@ -37,24 +37,66 @@ const Rail = (() => {
     const cam = camera(r,x), y = floor(r,x)
     return {r,x,y,cam,sx:x-cam.x,sy:y-cam.y}
   }
+  // Measure the sill relative to the feet, independently of the camera.
+  // The live renderer and BOTH snapshots must see the same shutter state.
+  function aperture(feet,x,y,lift=false){
+    if(feet?.x==null)return 0
+    const distance=Math.abs(feet.x-x), height=y-feet.y
+    const unit=n=>clamp(n,0,1)
+    if(lift)return unit((74-distance)/52)*unit((93-Math.abs(height))/60)
+    return unit((115-distance)/68)*unit((121-height)/53)*unit((85+height)/42)
+  }
   function link(r,dir,vertical=false) {
     const to = get(vertical ? r.lift?.to : dir > 0 ? r.right : r.left)
     if (!to) return null
     const fromX = vertical ? r.lift.x : dir > 0 ? width(r)-inset : inset
-    const toX = vertical ? to.lift.x : dir > 0 ? inset : width(to)-inset
-    return {from:point(r,fromX), to:point(to,toX), dir, vertical, frames:vertical ? 27 : 23}
+    const toX = vertical ? to.lift.x : dir > 0 ? arrival : width(to)-arrival
+    return {from:point(r,fromX), to:point(to,toX), dir, vertical,
+      face:dir, step:0, frames:vertical ? 27 : 23}
   }
   function pose(link,frame) {
     const {from:a,to:b,dir,frames,vertical} = link
-    const u = ease(clamp(frame/(frames-1),0,1))
+    const f = clamp(frame/(frames-1),0,1), u=ease(f)
     const blend = (start,end) => Math.round(start + u*(end-start))
     const x = blend(a.sx,b.sx), y = blend(a.sy,b.sy)
+    if(link.portal){
+      // Switch sets only during the complete blackout between the leaves.
+      const close=clamp(Math.min(u,1-u)*2.5,0,1)
+      const recede=ease(clamp(close/.84,0,1))
+      const room=u<.5?a:b
+      return {f,u,x:room.sx,y:room.sy-Math.round(11*recede),
+        close:Math.round(W/2*close),scale:1-.42*recede,enter:u>=.5}
+    }
     if (vertical) {
       const dy = map.height*dir, off = blend(0,dy)
-      return {x,y,a:[x-a.sx,-off],b:[x-b.sx,dy-off]}
+      return {f,u,x,y,a:[x-a.sx,-off],b:[x-b.sx,dy-off]}
     }
     const dx = W*dir, off = blend(0,dx)
-    return {x,y,a:[-off,0],b:[dx-off,0]}
+    return {f,u,x,y,a:[-off,0],b:[dx-off,0]}
+  }
+  function rider(link,frame){
+    const p=spawn(link.from.r,link.from.x)
+    const f=clamp(frame/(link.frames-1),0,1)
+    if(frame>=link.frames-1)Object.assign(p,spawn(link.to.r,link.to.x))
+    p.dir=link.face
+    // Fourteen successive run poses on an eight-pose cycle. Preserve
+    // the starting phase and pass the final stride back to normal play.
+    const poseCount=Math.floor(14*f)
+    p.step=link.step+(link.vertical?0:poseCount*Math.PI*11/4)
+    p.running=!link.vertical
+    return p
+  }
+  // In the inspector, negative ticks are the approach. After the last
+  // slide tick, the matching landing has a clear run for the exit.
+  function preview(link,i){
+    const tick=clamp(i,0,link.frames-1)
+    const p=rider(link,tick),away=i-tick
+    if(!away)return p
+    p.x+=link.face*4*away
+    p.y=floor(p.r,p.x)
+    p.step+=4*away
+    p.running=true
+    return p
   }
   function spawn(r,x) {
     return {r,x,y:floor(r,x),dir:1,vy:0,ground:true,step:0}
@@ -85,6 +127,6 @@ const Rail = (() => {
     if (axis<0 && p.x===inset || axis>0 && p.x===width(r)-inset) return link(r,axis)
     return null
   }
-  return {clamp, get, width, floor, camera, wrap, shift, patches, point, link, pose, spawn, move}
+  return {clamp, aperture, rider, preview, get, width, floor, camera, wrap, shift, patches, point, link, pose, spawn, move}
 })()
 if (typeof module !== 'undefined') module.exports = Rail
