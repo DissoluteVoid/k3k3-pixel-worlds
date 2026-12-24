@@ -46,9 +46,9 @@ Calculate the shutter opening from the actor's distance to the **gate center**. 
 ## The slide in five operations
 
 1. Prepare the destination and compute both endpoint cameras. Keep the current room authoritative until the transition finishes.
-2. Capture one actor-free, HUD-free 640 × 360 still per endpoint. Hold simulation time, scenery, enemies and pickups steady. Save both foot positions in **screen pixels**.
+2. Capture one actor-free, HUD-free 640 × 360 still per endpoint before drawing the reflections. Hold simulation time, scenery, enemies and pickups steady. Save both foot positions in **screen pixels**.
 3. Advance a single normalized clock. K3K3 uses 23 ticks for a side door and 27 for its standard vertical transition. At 60 Hz those occupy about 0.38 and 0.45 seconds. Use both endpoints, including the final displayed pose.
-4. Draw both stills, then one moving actor, then both moving foreground posts. Keep HUD elements anchored to the display.
+4. Draw both stills, then one moving actor, then both moving foreground posts. Run the [wet pavement pass](reflections.md) on that composite. Offset the wet spans with their own room and clamp horizontal wave samples to that room’s visible portion. This keeps a rainy departure from spilling onto a dry arrival. Keep HUD elements anchored to the display.
 5. Commit the destination once. Start its first playable frame with the exact saved landing, camera, facing and stable held direction. Keep a held lift button from immediately retriggering it.
 
 ```js

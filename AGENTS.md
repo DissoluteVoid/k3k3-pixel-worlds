@@ -34,6 +34,12 @@ Use this repository as a working example of the techniques behind K3K3 Reborn. M
 - Design for movement plus one action. A hold power should require a deliberate launch near its cue. A normal hop toward a door must stay a normal hop.
 - Do not copy the production game, story, character sprites, manga or audio. The MIT scope is the workshop material in this repository.
 
+## Wet pavement
+
+Read [the reflection guide](docs/reflections.md) and [the renderer](src/reflections.js) before adding a wet material. Build receivers from visible solids and remove gaps. Draw the actor and door posts before capturing a single native-resolution source. Sample 70 rows above each rim. Keep the two-pixel edge clear. Drive the spray and wake from real movement and the rain rings from the same falling drops. Keep the effect out of collision and the HUD.
+
+Compare Pavement, Mirror, Waves, Glints and Full effect at the same landing in Reflections. Check that the hat appears farther from the rim than the shoes. Try a wet-to-dry door and a drop through the shaft with wet surfaces on and off. Keep the inspector and live scene on one renderer.
+
 ## Definition of done
 
 Run `node --test`. If you change the motor or platform data, keep the traversal test meaningful. A new mechanic should get a new input sequence that solves it in both directions. Never remove an assertion to make a broken route pass.

@@ -103,10 +103,28 @@ const Rail = (() => {
   function spawn(r,x) {
     const y=floor(r,x)
     if(!Number.isFinite(y))throw Error("Spawn requires a solid landing at "+r.id+" x="+x)
-    return {r,x,y,dir:1,vy:0,ground:true,step:0,grip:shaft.grips,wall:0,kick:0,buffer:0}
+    return {r,x,y,dir:1,vy:0,ground:true,step:0,prints:[],strideTicks:0,grip:shaft.grips,wall:0,kick:0,buffer:0}
+  }
+  // Leave the wake at the contact, even when the camera follows the runner.
+  // Replace the short list on each tick so saved study frames stay immutable.
+  function move(p,axis,jump){
+    const {x,ground,r}=p
+    const link=advance(p,axis,jump)
+    p.prints=r!==p.r?[]:p.prints.filter(q=>q.age<12).map(q=>({...q,age:q.age+1}))
+    const dx=p.x-x
+    p.running=r===p.r&&p.ground&&Math.abs(dx)*60>48
+    const landed=p.ground&&!ground
+    const phase=p.running&&!landed?p.strideTicks+7:0
+    const step=phase>=60
+    p.strideTicks=phase%60
+    if(landed||step){
+      const dir=landed?0:Math.sign(dx)
+      p.prints.push({x:p.x,y:p.y,age:0,dir})
+    }
+    return link
   }
   // One fixed tick. A 14 px wide body collides against the visible deck faces.
-  function move(p,axis,jump) {
+  function advance(p,axis,jump) {
     const {r} = p
     if(p.fall){shaft.descend(p);return null}
     if(p.climbing){shaft.climb(p,axis,jump);return null}

@@ -78,6 +78,8 @@ The route needs about 420 px of height. The initial jump and three ideal kicks r
 
 [Chute.view](../src/chute.js) projects both room cameras into the same lower-room coordinates. [ShaftArt.stack](../src/shaft-art.js) draws only the visible sections, fills the exposed side strips and draws the 60 px of ironwork between the two 360 px views. [Draw.live](../src/draw.js) adds the player once. The four grip lights, contact spark and braced pose use the collision state.
 
+For [wet pavement](reflections.md), send both visible views to the reflection pass after drawing the courier. Give each view its own camera, stack offset and weather. Skip the gap, protect the striped corners and keep water off the lower landing markers. A mask around the falling courier stops a higher bank from reflecting over the body.
+
 During a climb, scrolling follows the feet. A slipped kick lowers the view. The upper floor moves into place before ownership changes. Both room views use the same animation time and collected-letter set. Neither drawing a preview nor missing a kick edits the geometry.
 
 ## 5. Reuse it

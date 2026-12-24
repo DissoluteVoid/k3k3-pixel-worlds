@@ -4,9 +4,17 @@
 
 ![Rain hits the freight lift as the windmill turns and a train rolls along the viaduct.](docs/rain.gif)
 
-**[Download the workshop](https://github.com/DissoluteVoid/k3k3-pixel-worlds/archive/refs/heads/main.zip)** · [Give this to an AI](AGENTS.md) · [Build a tileset](docs/tiles.md) · [Paint depth](docs/layers.md) · [Make it rain](docs/weather.md) · [Connect rooms](docs/doors.md) · [Fall and climb back](docs/shaft.md)
+**[Download the workshop](https://github.com/DissoluteVoid/k3k3-pixel-worlds/archive/refs/heads/main.zip)** · [Give this to an AI](AGENTS.md) · [Build a tileset](docs/tiles.md) · [Paint depth](docs/layers.md) · [Make it rain](docs/weather.md) · [Reflect the street](docs/reflections.md) · [Connect rooms](docs/doors.md) · [Fall and climb back](docs/shaft.md)
 
 Unzip the folder and open **`index.html`** in a browser. Everything runs locally. You can also serve the folder from any static server. The game needs no install, account, package manager or network connection.
+
+## Watch a landing in five passes
+
+![The courier races past the lift and splashes down twice. The reflected image breaks into small bands at each landing.](docs/reflections.gif)
+
+Open **Reflections**. Switch from **Pavement** to **Mirror** and look for the upside-down hat. Try **Waves**, **Glints** and **Full effect** on that same frame. Press **Play** to see the lift lights pass underfoot. **Next landing** stops two ticks into a splash.
+
+The [wet pavement guide](docs/reflections.md) walks through the complete effect, from clipping the floor at an open shaft to the 105 ms kick that breaks up a reflection when you land.
 
 ## Fall through the floor and wall-jump back
 
@@ -25,6 +33,7 @@ Start with **Rain**. Look at the spray from the courier's boots and the splashes
 | In the workshop | What to try | What to look for |
 | --- | --- | --- |
 | **Walk** | Move with ← → and jump with Space. Run into an arrow door. Walk up to a lift and press ↑ or ↓. Touch controls are below the scene. | Deliver the route in either direction. The envelope in each room is optional. |
+| **Reflections** | Scrub a jump, compare passes, toggle 2× detail or Golden rain. | Save any pass as a PNG. Watch the courier leave rings behind while the camera moves. |
 | **Weather** | Choose a room in Layers. Switch between rain, golden rain, heat, meteors and clear skies. | Save the scene or export a transparent sheet of props at the current animation pose. |
 | **Shaft** | Scrub the fall, full return, missed kick or running jump. Use Next jump to stop before a press. | Play from here preserves the position, velocity and grip in the selected frame. |
 | **Tiles** | Set width to 175, toggle cuts, then try your own 96 × 96 PNG. | The last repeating strip is only one pixel wide. The right corner still reads correctly. |
@@ -67,7 +76,7 @@ The PNGs are ready-to-use exports. The demo draws them with [pixel brushes](src/
 
 Paste the following into a coding agent with access to this repository. If your assistant cannot open links, attach the unzipped files or paste [AGENTS.md](AGENTS.md) and the linked guides.
 
-> Read AGENTS.md, the tiles, layers, weather, doors and shaft guides in docs, and the playable example. Build a new three-room district called **The Salt Elevator** in this workshop. Make the first stop a sunken salt yard, the second a climb through the refinery and the third a moonlit loading bay. Give each a different skyline silhouette, a route I can recognize in reverse, and a supported floor. Include one permanent drop with a wall-jump return and an ordinary route across the opening. Give every stop one baked material motif, one larger inlay, a moving landmark and a weather effect that touches the level. Show the dry base and the finished result from the same camera. Keep the native pixel grid, show me every layer, and test all doors both ways. Make new art and dialogue. Run the tests and tell me what you actually played.
+> Read AGENTS.md, the tiles, layers, weather, reflections, doors and shaft guides in docs, and the playable example. Build a new three-room district called **The Salt Elevator** in this workshop. Make the first stop a sunken salt yard, the second a climb through the refinery and the third a moonlit loading bay. Give each a different skyline silhouette, a route I can recognize in reverse, and a supported floor. Include one permanent drop with a wall-jump return and an ordinary route across the opening. Give every stop one baked material motif, one larger inlay, a moving landmark and a weather effect that touches the level. For a rain scene, mirror the live character and lights, line up the splashes and keep open shafts free of water. Show the dry base and the finished result from the same camera. Keep the native pixel grid, show me every layer, and test all doors both ways. Make new art and dialogue. Run the tests and tell me what you actually played.
 
 For a more specific brief, copy the [room worksheet](docs/blueprint.md). A designer can use the same worksheet without an AI.
 
@@ -81,7 +90,9 @@ For a more specific brief, copy the [room worksheet](docs/blueprint.md). A desig
 | [masonry.js](src/masonry.js) | Three atlas painters, inlays and lighting on the wall |
 | [distance.js](src/distance.js) | Repeatable sky, skyline and near strips |
 | [motion.js](src/motion.js) | Sails, smoke, signal, train and local props |
-| [weather.js](src/weather.js) | Roof hits, spray, reflections, heat, sparks and stars |
+| [weather.js](src/weather.js) | Rain paths, roof hits, heat, sparks and stars |
+| [reflections.js](src/reflections.js) | Wet spans, scene sampling, distortion, glints, foot spray and rings |
+| [reflections.test.js](test/reflections.test.js) | Check mirror coverage, dry gaps, movement and landing times |
 | [weather.test.js](test/weather.test.js) | Test rain against every column of every room |
 | [passage.js](src/passage.js) | Shutters, depth, foreground masks, aligned lift walls and set changes |
 | [passage.test.js](test/passage.test.js) | Trigger distances, both doorposts, stride, lift alignment and hidden swaps |

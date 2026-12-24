@@ -140,7 +140,7 @@ const Draw = (() => {
       Passage.post(c,x,y,side,r)
     }
   }
-  function scene(c,pt,t,collected) {
+  function base(c,pt,t,collected) {
     const {r,cam}=pt, {plates,tile,custom}=assets(r)
     const mode=Weather.forecast(r)
     const {rect,line,disc}=pen(c)
@@ -193,31 +193,33 @@ const Draw = (() => {
     }
     c.restore()
   }
-  // Use the same shadow, stride and reflection at both ends of a take.
-  // The camera-side mask belongs after the actor, even on frame zero.
-  function actor(c,p,t,sx,sy,reflection=true){
-    if(p.ground){
-      pen(c).rect(sx-11,sy,23,2,'#230d2c7a')
-      if(reflection&&flags.solid&&flags.near&&Weather.options.contact&&Weather.wet(Weather.forecast(p.r))){
-        c.save();c.globalAlpha=.37
-        c.translate(sx,sy+2);c.scale(1,-.36)
-        courier(c,0,0,p.dir,p.step/11,false,t)
-        c.restore()
-        pen(c).rect(sx-14,sy+6,25,1,'#ffce9066')
-      }
-    }
-    courier(c,sx,sy,p.dir,p.step/11,!p.ground,t,!!p.wall)
-    if(reflection&&flags.solid&&flags.near)Weather.boots(c,p,sx,sy,Weather.forecast(p.r))
+  function finish(c,rooms,t,hero=null,stage=4){
+    if(flags.solid&&flags.near)Reflections.draw(c,rooms,t,hero,stage)
   }
-  function live(c,p,t,collected,portal=false) {
+  function scene(c,pt,t,collected){
+    base(c,pt,t,collected)
+    finish(c,[pt],t)
+  }
+  function actor(c,p,t,sx,sy){
+    if(p.ground)pen(c).rect(sx-11,sy,23,2,'#230d2c7a')
+    courier(c,sx,sy,p.dir,p.step/11,!p.ground,t,!!p.wall)
+  }
+  function live(c,p,t,collected,portal=false,stage=4) {
     const pt={r:p.r,x:p.x,y:p.y,cam:Rail.camera(p.r,p.x),portal}
     const stacked=p.fall||p.climbing
-    if(stacked)pt.cam=ShaftArt.stack(c,p,t,collected,scene,posts,flags)
-    else scene(c,pt,t,collected)
+    let rooms=[pt]
+    if(stacked){
+      pt.cam=ShaftArt.stack(c,p,t,collected,base,posts,flags)
+      rooms=[
+        {r:Chute.upper,cam:Rail.camera(Chute.upper,Chute.mouth),at:pt.cam.above},
+        {r:Chute.lower,cam:Rail.camera(Chute.lower,Chute.landing),at:pt.cam.below}
+      ]
+    }else base(c,pt,t,collected)
     const sx=p.x-pt.cam.x,sy=p.y-pt.cam.y
     if(stacked)ShaftArt.cue(c,p,sx,sy)
     actor(c,p,t,sx,sy)
     if(!stacked)posts(c,pt)
+    finish(c,rooms,t,{p,x:sx,y:sy},stage)
     if(flags.collision){
       const {rect}=pen(c)
       rect(sx-7,sy-42,14,42,'#caff8555')
@@ -227,7 +229,7 @@ const Draw = (() => {
   function capture(link,t,collected) {
     const still=pt=>sheet(W,H,c=>{
       const view={...pt,portal:link.portal}
-      scene(c,view,t,collected)
+      base(c,view,t,collected)
       // A vertical trip never passes through a side jamb.
       if(link.vertical)posts(c,view)
     })
@@ -246,12 +248,17 @@ const Draw = (() => {
         courier(c,0,0,p.dir,Math.floor(15*pose.f)*Math.PI/4,false,t)
         c.restore()
       }
+      finish(c,[pose.enter?link.to:link.from],t,{p,x,y})
       Passage.curtain(c,pose.close)
     }else if(link.vertical){
       Passage.landing(c,out,a);Passage.landing(c,into,b)
-      Passage.shaft(c,link,pose)
-      if(endpoint)actor(c,p,t,x,y)
-      else{
+      const views=[{...link.from,at:a},{...link.to,at:b}]
+      if(endpoint){
+        actor(c,p,t,x,y)
+        finish(c,views,t,{p,x,y})
+      }else{
+        finish(c,views,t)
+        Passage.shaft(c,link,pose)
         // Keep the feet on the deck while the body settles into the ride.
         const squash=Math.sin(Math.PI*pose.u)*.04
         c.save();c.translate(x,y);c.scale(1+squash,1-squash)
@@ -260,8 +267,9 @@ const Draw = (() => {
       }
     }else{
       c.drawImage(out,...a);c.drawImage(into,...b)
-      actor(c,p,t,x,y,endpoint)
+      actor(c,p,t,x,y)
       posts(c,link.from,...a);posts(c,link.to,...b)
+      finish(c,[{...link.from,at:a},{...link.to,at:b}],t,{p,x,y})
     }
     if(flags.collision){
       for(let j=0;j<W;j+=8)rect(j,y,4,1,'#deff88')

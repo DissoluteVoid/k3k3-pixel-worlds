@@ -10,13 +10,14 @@ To reproduce the comparison, open **Layers**, select **Windmill Orchard**, choos
 
 ## From K3K3 to your renderer
 
-K3K3 Reborn uses the room and camera to place the weather. Its rain checks roofs, makes little splashes and responds to footsteps. Its wet surfaces mirror portions of the artwork. Heat disturbs the distant image. A separate set of transparent motifs gives each place a visual identity. Those are the techniques this lesson teaches. The sizes, formulas and fixtures below belong to the workshop.
+K3K3 Reborn uses the room and camera to place the weather. Its rain checks roofs, makes little splashes and responds to footsteps. Its wet surfaces mirror portions of the artwork. Heat disturbs the distant image. A separate set of transparent motifs gives each place a visual identity. Those are the techniques this lesson teaches. The wet pavement lesson uses K3K3’s sampling depth, band rhythm and landing timing. The workshop supplies its own scenery, courier and runnable implementation.
 
 | Question to ask about a new room | Where to look in this example |
 | --- | --- |
 | What belongs to the building? | [Masonry.atlas and inlay](../src/masonry.js) separate repeating material from unique fixtures. |
 | What should move behind the hero? | [Distance](../src/distance.js) caches the plates. [Motion](../src/motion.js) animates the landmark, passing train and steam. |
 | What can intercept the rain? | [Weather.roofs and hit](../src/weather.js) describe solid caps, lift roof and gate roofs. |
+| How does a jump change the pavement? | [Reflections.draw](../src/reflections.js) samples the finished scene and uses the landing registered by [Rail.move](../src/geometry.js). |
 | What should stay sharp? | [Draw.scene and live](../src/draw.js) place atmospheric effects, terrain, actor and front jambs in order. |
 | What happens during a transition? | [Draw.capture](../src/draw.js) samples both sides at one time. The actor and posts are drawn separately. |
 
@@ -28,7 +29,8 @@ K3K3 Reborn uses the room and camera to place the weather. Its rain checks roofs
 2. Draw sky and skyline. Give the landmark its own intermediate speed. Place the near strip, then the passing train. The wheel line should follow the rail when the camera climbs.
 3. Put distant rain, sparks or stars in the gap before the playing surface. When heat samples the view, the courier, letters and jump edges have yet to be drawn.
 4. Draw leaves and pipes behind the terrain. Assemble the sheet. Place one large motif on a wall face that can contain it. Draw the recessed gates and the freight lift.
-5. Mirror narrow strips from above each wet edge. Add the closer drops and splashes. Draw the envelope, then the courier and boot spray, then the front door mask.
+5. Draw nearby drops and their splashes, the shaft markers, the envelope, the courier and the foreground door posts. Add the boot spray.
+6. Copy the rows above the wet edges once. Mirror that copy onto the pavement, apply the glaze, then add the contact rings. Keep the HUD out of this copy.
 
 The **Trestle** switch includes the air pass. Rain contacts need both **Trestle** and **Terrain** enabled. In **Doors** the clock is held for the slide. In **Layers** you can pan a frozen moment, or watch the weather play. If the browser requests reduced motion, scenery starts frozen. The controls and camera still work.
 
@@ -50,7 +52,7 @@ For a new awning, push `[left, right, top]` into `roofs(r)`. Leave it out of the
 - Seed its origin, starting phase, length and speed once per room. Near drops travel 319–509 px/s. The far sheet travels 214 px/s and moves with 66% of camera X.
 - Each near drop has a period in pixels equal to its impact Y plus 150. Compute `travel = wrap(phase * period + seconds * speed, period)`. For the last portion of the fall, `travel - period` approaches zero from below.
 - Just after wrap, spend the first 72 pixels of travel on the splash. Separate two flecks and give them height proportional to `4 * f * (1 - f)` for a normalized splash time `f`. A tiny bright contact line lasts less than half that interval.
-- The boot kick follows distance traveled. Standing still and pushing against a wall produce no fresh spray.
+- The boot kick uses actual grounded movement at more than 48 px/s. Standing still and pushing against a wall produce no fresh spray.
 - Never roll randomness inside a screenshot or door capture. Use the same room, time and camera to get the same picture again.
 
 ![Golden rain at the eastern end of the orchard](golden.png)
@@ -59,9 +61,13 @@ For a new awning, push `[left, right, top]` into `roofs(r)`. Leave it out of the
 
 ## 4. Make wet stone look different from glass
 
-Read one row four pixels higher for each row down into the reflection. Move the destination by at most two pixels with a sine wave and reduce opacity with depth. The example limits this to 16 rows. A couple of broken, horizontal highlights make the water readable at 1×. Reserve the top row for the bright collision lip.
+![One landing, with pavement, mirror, waves, glints and contact rings shown in order](reflection-passes.png)
 
-This is a compressed reflection of the **current** scene. Carrying pixels over from the previous frame makes a glowing train smear around a cut. A separate low-opacity, inverted courier pass keeps the player out of both stored door pictures. For a GPU port, capture the pre-actor scene to a texture and read from that texture in the water pass.
+**[Build the full ground reflection](reflections.md)** in the **Reflections** tab. Keep the same landing paused and compare the five buttons above. The last image includes the shock in the water as well as the little spray above the shoes.
+
+[The renderer](../src/reflections.js) reads the nearest 70 pixels above each wet surface, including the courier and lights. It compresses them into 39 pixels on the street and up to 26 on raised blocks. Short bands move at different speeds. A dark undercoat, depth fade and interrupted highlights let the paving show through. The same raindrop drives the crown above a lip and the ring below it.
+
+Keep the top two pixels of each solid readable. Test both banks of the orchard shaft. The water stops at the opening, and the striped edges stay visible while you fall.
 
 ## 5. Choose motion that explains the place
 

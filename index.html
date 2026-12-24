@@ -18,6 +18,7 @@
       <button data-view="tiles" aria-pressed="false">Tiles</button>
       <button data-view="depth" aria-pressed="false">Layers</button>
       <button data-view="doors" aria-pressed="false">Doors</button>
+      <button data-view="water" aria-pressed="false">Reflections</button>
       <button data-view="shaft" aria-pressed="false">Shaft</button>
     </nav>
   </section>
@@ -97,6 +98,24 @@
     </div>
     <p id="lesson"></p>
   </section>
+  <section id="water" hidden>
+    <div class="controls" id="effects" role="group" aria-label="Reflection passes">
+      <button data-pass="0" aria-pressed="false">Pavement</button>
+      <button data-pass="1" aria-pressed="false">Mirror</button>
+      <button data-pass="2" aria-pressed="false">Waves</button>
+      <button data-pass="3" aria-pressed="false">Glints</button>
+      <button data-pass="4" aria-pressed="true">Full effect</button>
+      <button id="waterSave">Save PNG ↓</button>
+    </div>
+    <div class="controls">
+      <button id="waterPlay">Play</button>
+      <input id="waterTime" type="range" min="0" value="0" aria-label="Wet pavement demonstration frame">
+      <button id="impact">Next landing</button>
+      <label><input type="checkbox" id="closeup" checked>2× detail</label>
+      <label><input type="checkbox" id="lemon">Golden rain</label>
+    </div>
+    <p id="whyWet"></p>
+  </section>
   <section id="shaft" hidden>
     <div class="controls">
       <select id="take" aria-label="Shaft demonstration">
@@ -131,6 +150,7 @@
 <script src="src/distance.js"></script>
 <script src="src/motion.js"></script>
 <script src="src/weather.js"></script>
+<script src="src/reflections.js"></script>
 <script src="src/passage.js"></script>
 <script src="src/shaft-art.js"></script>
 <script src="src/draw.js"></script>

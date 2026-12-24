@@ -73,6 +73,88 @@ function shaftHint(p){
     return 'Walk into the opening to drop to Copper Works, or jump across the gap.'
   return ''
 }
+// The inspector runs one real jump and a drop from the far edge. Scrubbing,
+// zoom and switching the renderer pass never advance gameplay or its save.
+const wetDemo=(()=>{
+  const slider=byId('waterTime'),play=byId('waterPlay')
+  const buttons=[...document.querySelectorAll('[data-pass]')]
+  const notes=[
+    'Rain still falls. Find the bright top row of the tiles before adding any water.',
+    'The nearest 70 pixels above each lip flip into the pavement. The shoes stay closest to the ground.',
+    'Two waves slide short bands in opposite directions. The distortion grows with depth.',
+    'Depth fade, a warm glaze and broken glints keep the image attached to the street as the camera pans.',
+    'Compare a landing with Waves. The shock lasts 105 ms. Raindrops make rings, and each foot leaves a widening wake.'
+  ]
+  const frames=[],landings=[],mail=new Set()
+  const sheet=Paint.sheet(LINE.width,LINE.height,()=>{})
+  const ctx=sheet.getContext('2d')
+  let stage=4,running=false
+  function record(){
+    if(frames.length)return
+    const r=Chute.upper,p=Rail.spawn(r,84)
+    const takeoff=(r.decks[1]?.[0]??360)-70
+    let jumped=false
+    for(let i=0;i<171;i++){
+      const jump=!jumped&&p.x>=takeoff
+      if(jump)jumped=true
+      Rail.move(p,i<145?1:0,jump)
+      if(p.prints.some(q=>!q.dir&&q.age===0))landings.push(i+2)
+      const [x,y]=r.stamp
+      if(Math.abs(p.x-x)<23&&Math.abs(p.y-y+24)<33)mail.add(r.id)
+      frames.push({p:{...p},letters:new Set(mail)})
+    }
+    slider.max=frames.length-1
+    slider.value=landings.at(-1)??0
+  }
+  function setRunning(next){
+    running=next
+    play.textContent=running?'Pause':'Play'
+  }
+  for(const b of buttons)b.onclick=()=>{
+    setRunning(false)
+    stage=+b.dataset.pass
+    for(const other of buttons)other.setAttribute('aria-pressed',other===b)
+  }
+  play.onclick=()=>{
+    if(slider.value===slider.max)slider.value=0
+    setRunning(!running)
+  }
+  slider.oninput=()=>setRunning(false)
+  byId('impact').onclick=()=>{
+    setRunning(false)
+    slider.value=landings.find(i=>i>+slider.value)??landings[0]??0
+  }
+  byId('waterSave').onclick=()=>byId('still').click()
+  function tick(){
+    if(!running)return
+    if(slider.value===slider.max)slider.value=0
+    else slider.stepUp()
+  }
+  function render(c){
+    const index=+slider.value,{p,letters}=frames[index]
+    const opts=Weather.options,saved={...opts},flags={...Draw.flags}
+    try{
+      // Show a repeatable wet example even if Walk is in a dry room.
+      Object.assign(opts,{mode:byId('lemon').checked?'gold':'rain',contact:true,detail:true})
+      Object.assign(Draw.flags,{far:true,mid:true,near:true,solid:true,collision:false})
+      Draw.live(ctx,p,1.4+index/60,letters,false,stage)
+    }finally{
+      Object.assign(opts,saved)
+      Object.assign(Draw.flags,flags)
+    }
+    c.imageSmoothingEnabled=false
+    if(byId('closeup').checked){
+      const x=Math.round(Rail.clamp(p.x-Rail.camera(p.r,p.x).x-160,0,320))
+      c.drawImage(sheet,x,180,320,180,0,0,640,360)
+    }else c.drawImage(sheet,0,0)
+    const run=Reflections.spans(p.r).find(v=>p.x>=v.l&&p.x<v.h)
+    const pulse=run?Reflections.impulse(p.prints,run):0
+    label('readout','Tick '+index+' / '+slider.max)
+    label('status',stage===0?'Unreflected':('70 → '+(run?.depth||0)+' px · Impact '+Math.round((stage===4?pulse:0)*100)+'%'))
+    label('whyWet',notes[stage])
+  }
+  return {tick,render,open(){record();setRunning(false)}}
+})()
 const routes=[]
 for(const r of LINE.rooms){
   for(const l of [Rail.link(r,1),Rail.link(r,-1),r.lift&&Rail.link(r,r.lift.direction,true)]){
@@ -121,11 +203,12 @@ function choose(name) {
     const selected=name===b.dataset.view
     b.setAttribute('aria-pressed',selected);byId(b.dataset.view).hidden=!selected
   }
-  byId('layers').hidden=name==='tiles'
+  byId('layers').hidden=name==='tiles'||name==='water'
+  if(name==='water')wetDemo.open()
   if(name==='doors')study()
   if(name==='shaft')loadTake()
   else showPlay(false)
-  byId('forecast').hidden=name==='tiles'
+  byId('forecast').hidden=name==='tiles'||name==='water'
   if(name==='depth'){
     district.value=LINE.rooms.indexOf(player.r)
     byId('pan').max=Rail.width(player.r)-LINE.width
@@ -196,7 +279,7 @@ byId('still').onclick=()=>{
   render()
   const a=document.createElement('a')
   a.href=stage.toDataURL()
-  a.download=(view==='depth'?studyRoom():view==='shaft'?recording[+trace.value].p.r:player.r).id+'-'+view+'.png'
+  a.download=(view==='water'?Chute.upper:view==='depth'?studyRoom():view==='shaft'?recording[+trace.value].p.r:player.r).id+'-'+view+'.png'
   a.click()
 }
 byId('save').onclick=()=>{
@@ -225,6 +308,7 @@ for(const btn of document.querySelectorAll('[data-hold]')){
   btn.onclick=e=>{if(!e.detail){press(key);setTimeout(()=>keys.delete(key),140)}}
 }
 function tick(){
+  if(view==='water')wetDemo.tick()
   if(view==='shaft'&&playing&&++subtick%(byId('studySlow').checked?4:1)===0){
     trace.stepUp()
     if(trace.value===trace.max)showPlay(false)
@@ -259,9 +343,7 @@ function tick(){
     // Start at the actual feet, including an off-centre approach.
     link.from=Rail.point(r,Math.round(p.x))
   }else{
-    const before=p.x
     link=Rail.move(p,axis,pressed.has('Space'))
-    p.running=p.ground&&before!==p.x
   }
   pressed.clear()
   const [x,y]=r.stamp
@@ -276,6 +358,7 @@ function label(id,text){
   if(byId(id).textContent!==text)byId(id).textContent=text
 }
 function render(){
+  if(view==='water')return wetDemo.render(ctx)
   const p=player,r=view==='depth'?studyRoom():p.r
   if(view==='tiles'){
     const {rect}=Paint.pen(ctx),w=+byId('width').value,h=+byId('height').value

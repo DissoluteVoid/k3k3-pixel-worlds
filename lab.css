@@ -29,7 +29,7 @@ p,.controls span{font-size:14px;line-height:1.5}
 p{margin:14px 0}
 input{accent-color:var(--gold);cursor:pointer}
 input[type=checkbox]{height:16px;width:16px;margin:0}
-#frame,#pan{flex:1;min-width:110px}
+#frame,#pan,#waterTime{flex:1;min-width:110px}
 label{cursor:pointer;font-size:14px;gap:7px}
 .strip{border-block:1px solid var(--rule);padding:17px 0;gap:18px}
 .strip>span{color:var(--gold);margin-right:8px}

@@ -27,15 +27,30 @@ const Weather=(()=>{
     }
     return Number.isFinite(y)?[Math.floor(x),y]:null
   }
+  // A slanted lane can miss the top and run into a vertical face.
+  // It ends there without a splash. Door canopies stay open at the sides.
+  function cast(r,surfaces,origin,slope){
+    const roof=hit(surfaces,origin,slope)
+    let y=roof?roof[1]:Infinity,side=false
+    if(slope)for(const [l,h,top] of rail.solids(r)){
+      const crossing=((slope<0?h:l)-origin)/slope
+      if(crossing>top&&crossing<y&&crossing<=360){
+        y=crossing
+        side=true
+      }
+    }
+    if(side)return {x:Math.round(origin+slope*y),y:Math.round(y),side:true}
+    return roof?{x:roof[0],y:roof[1],side:false}:null
+  }
   const clouds=new WeakMap()
   function drops(r){
     if(!clouds.has(r)){
       const rand=Paint.dice(831+r.seed),field=[],surfaces=roofs(r)
       for(let i=0;i<rail.width(r)*.41;i++){
         const slope=-.13-rand(7)/100,origin=rand(rail.width(r)+72)
-        const p=hit(surfaces,origin,slope)
-        if(p)field.push({x:p[0],y:p[1],slope,phase:rand(1000)/1000,
-          speed:319+rand(191),length:5+rand(11),lit:rand(4)===0})
+        const p=cast(r,surfaces,origin,slope)
+        const phase=rand(1000)/1000,speed=319+rand(191),length=5+rand(11),lit=rand(4)===0
+        if(p)field.push({...p,slope,phase,speed,length,lit})
       }
       clouds.set(r,field)
     }
@@ -101,47 +116,31 @@ const Weather=(()=>{
       }
     }
   }
-  // Only sample rows above the deck. All inputs are native pixels, and
-  // there is no feedback from earlier frames or from a second player.
-  function contact(c,r,cam,t,mode){
-    if(!wet(mode))return
-    const gold=mode==='gold'
-    const {rect}=Paint.pen(c)
-    if(options.contact){
-      c.save()
-      for(const [a,b,top] of rail.solids(r)){
-        const x=Math.max(a-cam.x,0),w=Math.min(b-cam.x,640)-x,y=top-cam.y
-        if(w<5||y>=360)continue
-        for(let i=1;i<17;i++){
-          const shift=Math.round(Math.sin(i*7+t*4)*1.5)
-          c.globalAlpha=.49-i*.022
-          c.drawImage(c.canvas,x+2,y-1-i*4,w-4,1,x+2+shift,y+i,w-4,1)
-        }
-        c.globalAlpha=1
-        for(let u=a+4;u<b-22;u+=29){
-          const len=12+Math.round(8*Math.sin(u+t*2))
-          rect(u-cam.x,y+2+(u%4),len,1,gold?'#fff871ab':'#fff1d989')
-        }
-      }
-      c.restore()
-    }
+  // The crown in the air and the ring on the paving share one clock.
+  // Calling this twice at the same time never advances the forecast.
+  function lanes(r,cam,t,impact,falling){
     for(const drop of drops(r)){
       const x=drop.x-cam.x,y=drop.y-cam.y
       if(x<-90||x>650)continue
       const span=drop.y+150,travel=rail.wrap(drop.phase*span+t*drop.speed,span)
       if(travel<72){
-        if(options.contact)splash(c,x,y,travel/72,gold?'#ffe954':'#fff4dcaf',4)
-        continue
+        if(!drop.side)impact(drop,travel/72)
+      }else if(falling){
+        const v=travel-span
+        falling(drop,x+v*drop.slope,y+v)
       }
-      const v=travel-span
-      const color=gold?(drop.lit?'#fff875':'#ffd632af'):(drop.lit?'#fff6e3ad':'#ffe7da6b')
-      streak(c,x+v*drop.slope,y+v,drop.length,drop.slope,color)
     }
   }
-  function boots(c,p,x,y,mode){
-    if(!options.contact||!wet(mode)||!p.ground||!p.running)return
-    splash(c,x-5*p.dir,y,rail.wrap(p.step,32)/32,mode==='gold'?'#ffef48':'#fff2cd',9)
+  function contact(c,r,cam,t,mode){
+    if(!wet(mode))return
+    const gold=mode==='gold'
+    lanes(r,cam,t,(d,f)=>{
+      if(options.contact)splash(c,d.x-cam.x,d.y-cam.y,f,gold?'#ffe954':'#fff4dcaf',d.lit?6:4)
+    },(d,x,y)=>{
+      const color=gold?(d.lit?'#fff875':'#ffd632af'):(d.lit?'#fff6e3ad':'#ffe7da6b')
+      streak(c,x,y,d.length,d.slope,color)
+    })
   }
-  return {options,forecast,wet,roofs,hit,air,contact,boots}
+  return {options,forecast,wet,roofs,hit,cast,air,contact,lanes}
 })()
 if(typeof module!=='undefined')module.exports=Weather
