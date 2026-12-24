@@ -19,6 +19,8 @@ For each room
   Main route, optional reward and recovery route
   One landmark, one movement and one quiet area
   Five material colors and a repeatable surface motif
+  A single large inlay and a surface too small to carry it
+  Weather, the first roof it can touch and how the hero reacts
   One far shape, one middle cluster, one near rhythm
   Door, actor, breakable and reward reservations
   Input sequence that proves a first visit and a return
@@ -45,11 +47,11 @@ A repeating motif can connect the stops. Start with a salt diamond painted on a 
 
 ## A first playable edit
 
-Replace the **middle record** in [world.js](../src/world.js) with the object below. Keep the comma between array entries. The stable ID keeps both existing neighbors linked. This first pass borrows the workshop chimney generator. Swap that silhouette for a salt hopper in `Paint.landmark` on the second pass.
+Replace the **middle record** in [world.js](../src/world.js) with the object below. Keep the comma between array entries. The stable ID keeps both existing neighbors linked. This first pass borrows the workshop chimney generator. Swap that silhouette for a salt hopper in `Motion.landmark` on the second pass.
 
 ```js
 {
-  id: 'kiln', name: 'Salt Refinery', seed: 92, landmark: 'stacks',
+  id: 'kiln', name: 'Salt Refinery', seed: 92, landmark: 'stacks', weather: 'cinders',
   sky: ['#442343','#9e4654','#ee8865','#ffe2a2'],
   haze: ['#cb6960','#994158','#63243f','#36172d'],
   metal: ['#25182a','#4c2537','#98595c','#de9468','#fff3bc'],

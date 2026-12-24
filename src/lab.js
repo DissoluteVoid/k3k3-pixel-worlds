@@ -5,6 +5,21 @@ ctx.imageSmoothingEnabled=false
 const keys=new Set(), pressed=new Set(), mail=new Set()
 let view='walk', player=Rail.spawn(LINE.rooms[0],270), time=0, crossing=null
 let demo=null, replay=false, step=0
+const district=byId('district')
+const weather=byId('weather')
+const studyRoom=()=>LINE.rooms[Number(district.value)]
+for(const [i,r] of LINE.rooms.entries())district.add(new Option(r.name,i))
+district.onchange=()=>{
+  byId('pan').max=Rail.width(studyRoom())-LINE.width
+  byId('pan').value=0
+}
+weather.onchange=()=>{Weather.options.mode=weather.value;refreshStills()}
+for(const id of ['contact','detail','frozen']){
+  const input=byId(id)
+  if(id==='frozen')input.checked=matchMedia('(prefers-reduced-motion: reduce)').matches
+  input.onchange=()=>{Weather.options[id]=input.checked;refreshStills()}
+  Weather.options[id]=input.checked
+}
 const routes=[]
 for(const r of LINE.rooms){
   for(const l of [Rail.link(r,1),Rail.link(r,-1),r.lift&&Rail.link(r,r.lift.direction,true)]){
@@ -33,7 +48,11 @@ function choose(name) {
   }
   byId('layers').hidden=name==='tiles'
   if(name==='doors')study()
-  if(name==='depth')byId('pan').max=Rail.width(player.r)-LINE.width
+  byId('forecast').hidden=name==='tiles'
+  if(name==='depth'){
+    district.value=LINE.rooms.indexOf(player.r)
+    byId('pan').max=Rail.width(player.r)-LINE.width
+  }
   if(name==='walk')stage.focus({preventScroll:true})
   if(name==='tiles')label('feedback','Per room. Local until reload.')
 }
@@ -69,6 +88,7 @@ byId('file').onchange=async e=>{
     image=await createImageBitmap(file)
     if(image.width!==96||image.height!==96)throw Error()
     Draw.assets(room).tile=Paint.sheet(96,96,c=>c.drawImage(image,0,0))
+    Draw.assets(room).custom=true
     label('feedback','Applied to '+room.name+'. Switch to Walk to play.')
     refreshStills()
   } catch {
@@ -76,7 +96,8 @@ byId('file').onchange=async e=>{
   } finally {image?.close()}
 }
 byId('restore').onclick=()=>{
-  Draw.assets(player.r).tile=Paint.atlas(player.r)
+  Draw.assets(player.r).tile=Masonry.atlas(player.r)
+  Draw.assets(player.r).custom=false
   label('feedback','Original restored.')
   refreshStills()
 }
@@ -88,6 +109,18 @@ byId('reset').onclick=()=>{
   mail.clear();keys.clear();pressed.clear();crossing=null;time=0
   player=Rail.spawn(LINE.rooms[0],270);stage.focus()
 }
+byId('props').onclick=()=>{
+  const r=studyRoom(),a=document.createElement('a')
+  a.href=Draw.props(r,time).toDataURL()
+  a.download=r.id+'-props.png';a.click()
+}
+byId('still').onclick=()=>{
+  render()
+  const a=document.createElement('a')
+  a.href=stage.toDataURL()
+  a.download=(view==='depth'?studyRoom():player.r).id+'-'+view+'.png'
+  a.click()
+}
 byId('save').onclick=()=>{
   const a=document.createElement('a')
   a.href=Draw.assets(player.r).tile.toDataURL()
@@ -98,6 +131,7 @@ function press(key){
   keys.add(key)
 }
 addEventListener('keydown',e=>{
+  if(e.target.tagName==='SELECT'||(e.target.tagName==='INPUT'&&e.code==='Space'))return
   if(view!=='walk'||e.ctrlKey||e.metaKey||e.altKey)return
   if(!['Space','ArrowDown','ArrowUp','ArrowLeft','ArrowRight'].includes(e.code))return
   if(e.code==='Space'&&e.target.tagName==='BUTTON'&&e.target.matches(':focus-visible'))return
@@ -117,6 +151,7 @@ function tick(){
     frame.stepUp()
     replay=frame.value!==frame.max
   }
+  if(view==='depth'&&!Weather.options.frozen)time+=1/60
   if(view!=='walk')return
   if(crossing){
     const {link}=crossing.pair
@@ -128,7 +163,7 @@ function tick(){
     pressed.clear()
     return
   }
-  time+=1/60
+  if(!Weather.options.frozen)time+=1/60
   const p=player, r=p.r
   const axis=Number(keys.has('ArrowRight'))-Number(keys.has('ArrowLeft'))
   const ride=r.lift && p.ground && Math.abs(p.x-r.lift.x)<=26 &&
@@ -138,7 +173,11 @@ function tick(){
     link=Rail.link(r,r.lift.direction,true)
     // Start at the actual feet, including an off-centre approach.
     link.from=Rail.point(r,Math.round(p.x))
-  }else link=Rail.move(p,axis,pressed.has('Space'))
+  }else{
+    const before=p.x
+    link=Rail.move(p,axis,pressed.has('Space'))
+    p.running=before!==p.x
+  }
   pressed.clear()
   const [x,y]=r.stamp
   if(Math.abs(x-p.x)<23&&Math.abs(y-p.y+24)<33)mail.add(r.id)
@@ -148,7 +187,7 @@ function label(id,text){
   if(byId(id).textContent!==text)byId(id).textContent=text
 }
 function render(){
-  const p=player,r=p.r
+  const p=player,r=view==='depth'?studyRoom():p.r
   if(view==='tiles'){
     const {rect}=Paint.pen(ctx),w=+byId('width').value,h=+byId('height').value
     const atlas=Draw.assets(r).tile

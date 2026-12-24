@@ -43,6 +43,33 @@ The demo stores each terrace as `[left, right, walkY]`. The horizontal interval 
 
 Render at 640 × 360. Snap the camera and final draw positions to whole pixels, retain subpixel velocities, disable texture smoothing, then enlarge the complete scene once. For console output, prefer integer viewport scaling with a letterbox. The lab uses responsive nearest-neighbor display so the canvas can also fit a phone. A fractional display scale can make alternating pixels look unequal.
 
+## Add one detail that only fits this wall
+
+![The same landing with the bare sheet, an inlay and wet lighting](compare.png)
+
+Use **Room details** to separate two scales. At left the small motif repeats every 32 pixels. In the middle the cast citrus wheel sits at the midpoint of the whole face, between two bands of copper. At right the lighting changes when water hits it.
+
+1. Pick the repeating rhythm. On the orchard fascia, six thin flutes flank a tapered keystone. On the works sheet, four diagonal grille slats carry a hot edge. On the relay fascia, the lit windows occur in pairs.
+2. Assemble the entire wall with [Rail.patches](../src/geometry.js). Draw the frame even on a span too small to carry the emblem.
+3. Measure usable space *after* the cap, foot and two ends. In this example, [Masonry.inlay](../src/masonry.js) skips large hardware on walls narrower than 84 px or shorter than 70 px. The higher relay pier gets the moon and two lower piers get different maps of stars. The pattern is seeded from the room and ledge position, so it stays still on return.
+4. Add a local light source. A thin bright stroke above a dark inset looks like the lip catches the light. Restrict animated highlights to objects that emit light. Surface reflections come [after this pass](weather.md).
+5. Drop a custom sheet into **Tiles**. This temporarily suppresses built-in wall motifs for that room. Toggle **Room details** to hide the plants or steam pipes too.
+
+## Export the props
+
+![A detached windmill above the downstage lift and two tunnel mouths](../art/orchard-props.png)
+
+Open **Layers**, choose a district, let the landmark reach the pose you like and tick **Freeze scenery**. **Save props PNG** produces a transparent 320 × 384 sheet. These cells use a top-left origin, with width and height in native pixels.
+
+| Cut | X | Y | Width | Height | Placement |
+| --- | ---: | ---: | ---: | ---: | --- |
+| Landmark | 0 | 0 | 320 | 256 | Place the pivot at local (160,107) and mask the base behind architecture. |
+| Lift | 0 | 256 | 128 | 128 | Center X 64, feet at local Y 120 |
+| Left gate | 128 | 256 | 96 | 128 | Put local X 15 on the left seam and Y 120 on the floor. |
+| Right gate | 224 | 256 | 96 | 128 | Put local X 80 on the right seam and Y 120 on the floor. |
+
+Each sheet includes all three door examples, even if that room uses only one. A sheet captures a single pose. For motion, use [Motion.landmark](../src/motion.js) or sample [Draw.props](../src/draw.js) at successive times. Keep the small foreground jamb separate to [cover the player during the cut](doors.md).
+
 ## Keep a painted sheet
 
 **Try a 96 × 96 PNG** only changes the current room in memory. To bake a permanent replacement into your copy, put your sheet under `art/`, preload it, and replace the cached tile before the first frame. For example, replace the last `requestAnimationFrame(loop)` in [lab.js](../src/lab.js) with this startup code.
@@ -55,6 +82,7 @@ async function start() {
   if (replacement.naturalWidth !== 96 || replacement.naturalHeight !== 96) {
     throw new Error('Expected a 96 × 96 sheet')
   }
+  Draw.assets(LINE.rooms[0]).custom = true
   Draw.assets(LINE.rooms[0]).tile = Paint.sheet(96,96,c => c.drawImage(replacement,0,0))
   requestAnimationFrame(loop)
 }

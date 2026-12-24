@@ -24,6 +24,22 @@
     <canvas width="640" height="360" aria-label="A courier crosses three linked rooms." id="stage" tabindex="0"></canvas>
     <div id="meter"><strong id="readout"></strong><span id="status"></span></div>
   </div>
+  <div id="forecast" class="strip">
+    <label>Weather
+      <select id="weather">
+        <option value="room">Room default</option>
+        <option value="rain">Rain</option>
+        <option value="gold">Golden rain</option>
+        <option value="cinders">Heat &amp; embers</option>
+        <option value="stars">Meteor shower</option>
+        <option value="clear">Clear</option>
+      </select>
+    </label>
+    <label><input type="checkbox" checked id="contact">Wet surfaces</label>
+    <label><input type="checkbox" checked id="detail">Room details</label>
+    <label><input type="checkbox" id="frozen">Freeze scenery</label>
+    <button id="still">Save scene PNG ↓</button>
+  </div>
   <section id="walk">
     <div class="controls">
       <div class="move">
@@ -55,12 +71,14 @@
   </section>
   <section id="depth" hidden>
     <div class="controls">
+      <select id="district" aria-label="Study a room"></select>
       <label for="pan">Pan camera</label>
       <input id="pan" type="range" min="0" max="576" value="200">
       <button id="peel">Isolate next layer</button>
       <button id="stack">Stack all</button>
+      <button id="props">Save props PNG ↓</button>
     </div>
-    <p>The readout measures horizontal travel from the start. Look at the wires against the mountains. The windmill, chimneys and dish sit between the skyline and the trestle.</p>
+    <p>The readout measures horizontal travel from the start. Compare a cable or a treetop against the skyline. The windmill, chimneys and dish sit between the skyline and the trestle.</p>
   </section>
   <section id="doors" hidden>
     <div class="controls">
@@ -85,6 +103,10 @@
 <script src="src/world.js"></script>
 <script src="src/geometry.js"></script>
 <script src="src/paint.js"></script>
+<script src="src/masonry.js"></script>
+<script src="src/distance.js"></script>
+<script src="src/motion.js"></script>
+<script src="src/weather.js"></script>
 <script src="src/draw.js"></script>
 <script src="src/lab.js"></script>
 </body>
